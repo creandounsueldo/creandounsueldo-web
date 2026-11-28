@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Cuánto te falta para tu primer piso? Test en 30 segundos | CreandoUnSueldo</title>
+<meta name="description" content="4 preguntas: lo que cobras, lo que tienes ahorrado, lo que ahorras al mes y dónde vives. Te decimos cuánto te falta para tu primer piso de inversión, con precios de tu provincia y pisos reales.">
+<!-- Pendiente de aprobación de David: sin indexar hasta que lo vea (28/11/2026) -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.creandounsueldo.com/test">
+<meta property="og:title" content="¿Cuánto te falta para tu primer piso?">
+<meta property="og:description" content="Test de 30 segundos con los precios de tu provincia y pisos reales que ya están alquilados.">
+<meta property="og:url" content="https://www.creandounsueldo.com/test">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.creandounsueldo.com/test/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#E31E24;--red-d:#b9161b;--ink:#171213;--muted:#6b6264;--line:#ece7e7;--rose:#FEF2F2;--paper:#faf8f7}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{max-width:1040px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:600;text-decoration:none;letter-spacing:.02em}.brand b{color:var(--red)}
+header nav a{font-size:14px;color:var(--muted);text-decoration:none}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+h1,h2,.big{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.025em}
+h1{font-size:clamp(36px,8vw,56px);line-height:.98;margin-bottom:18px}
+.lead{font-size:18px;color:#3b3335;margin-bottom:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:17px;background:var(--red);color:#fff;border:0;border-radius:10px;padding:16px 26px;cursor:pointer;text-decoration:none;min-height:54px}
+.btn:hover{background:var(--red-d)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #d9d2d3}
+.btn.ghost:hover{background:var(--paper)}
+.screen{display:none;padding:40px 0 56px}
+.screen.on{display:block}
+/* intro */
+.hecho{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.hecho div{font-size:14px;color:var(--muted)}
+.hecho b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:40px;line-height:1;color:var(--ink);margin-bottom:6px}
+.hecho div:last-child b{color:var(--red)}
+.hecho p{grid-column:1/-1;font-size:12px;color:var(--muted)}
+/* preguntas */
+.paso{font-size:14px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.barra{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--red);transition:width .3s}
+.q h2{font-size:clamp(28px,6.4vw,38px);line-height:1.05;margin-bottom:8px}
+.q .ayuda{color:var(--muted);font-size:15px;margin-bottom:26px}
+.valor{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(56px,15vw,88px);line-height:1;letter-spacing:-.03em;margin-bottom:18px;font-variant-numeric:tabular-nums}
+.valor small{font-size:.4em;color:var(--muted);font-weight:600;letter-spacing:0}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--red) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--red)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--red);margin-top:-11px;box-shadow:0 2px 6px rgba(23,18,19,.2)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--red)}
+.rango{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips button{font:inherit;font-size:14px;border:1px solid #d9d2d3;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chips button:hover{border-color:var(--ink)}
+select{width:100%;font:inherit;font-size:18px;padding:16px 14px;border:1px solid #d9d2d3;border-radius:10px;background:#fff;color:var(--ink);min-height:58px}
+.nav{display:flex;gap:10px;margin-top:34px}
+.nav .btn{flex:1}
+.nav .btn.ghost{flex:0 0 auto}
+.err{color:#b91c1c;font-size:14px;margin-top:10px;min-height:20px}
+/* resultado */
+.pre{font-size:16px;color:var(--muted);margin-bottom:6px}
+.big{font-size:clamp(64px,19vw,120px);line-height:.92;color:var(--red);margin-bottom:8px}
+.big.ok{color:var(--ink)}
+.post{font-size:20px;font-weight:600;margin-bottom:28px;max-width:30ch}
+.comp{border-top:1px solid var(--line);padding-top:24px;margin-bottom:8px}
+.comp h3{font-size:15px;font-weight:600;margin-bottom:4px}
+.comp .nota{font-size:14px;color:var(--muted);margin-bottom:18px}
+.fila{margin-bottom:22px}
+.fila .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;margin-bottom:8px}
+.fila .t b{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;white-space:nowrap}
+.bloques{display:flex;flex-wrap:wrap;gap:4px}
+.bloques i{display:block;height:22px;width:22px;border-radius:3px;background:var(--ink);transform-origin:left;animation:sale .35s both}
+.bloques.rojo i{background:var(--red)}
+@keyframes sale{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fila .s{font-size:13px;color:var(--muted);margin-top:6px}
+.frase{background:var(--rose);border-left:3px solid var(--red);padding:14px 16px;border-radius:6px;font-size:16px;margin:6px 0 32px}
+.pisos h3{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
+.pisos .nota{font-size:14px;color:var(--muted);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.piso{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.piso img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--paper)}
+.piso div{padding:10px 12px 12px;font-size:13px;color:var(--muted)}
+.piso div b{display:block;color:var(--ink);font-size:15px}
+.piso div span{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-top:4px}
+.piso div span em{font-style:normal;color:var(--red)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 40px}
+.acciones .btn{flex:1 1 220px}
+.correo{background:var(--paper);border-radius:12px;padding:24px 20px}
+.correo h3{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
+.correo p.d{color:#3b3335;font-size:15px;margin-bottom:18px}
+label.f{display:block;font-size:13px;font-weight:500;margin-bottom:5px}
+input[type=text],input[type=email]{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1px solid #d9d2d3;border-radius:8px;background:#fff;margin-bottom:10px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin:6px 0 16px}
+.chk input{margin-top:3px;accent-color:var(--red);width:16px;height:16px;flex:0 0 16px}
+.correo .btn{width:100%}
+.msg{margin-top:12px;font-size:14px;min-height:20px}
+.msg.err{color:#b91c1c}
+.ok{display:none}
+.ok h3{margin-bottom:6px}
+.hp{position:absolute;left:-9999px}
+.fuentes{font-size:12px;color:var(--muted);margin-top:28px;line-height:1.6}
+.fuentes a{color:var(--muted)}
+.repetir{background:none;border:0;font:inherit;font-size:14px;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:18px;padding:8px 0}
+footer{border-top:1px solid var(--line);padding:24px 0;font-size:13px;color:var(--muted)}
+footer .wrap{max-width:1040px}
+@media(prefers-reduced-motion:reduce){.bloques i{animation:none}.barra i{transition:none}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr;gap:10px}.hecho b{font-size:34px}}
+</style>
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1664395115220620');fbq('track','PageView');
+</script>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/">CREANDO <b>UN SUELDO</b></a><nav><a href="/guia-gratis">Guía gratis</a></nav></div></header>
+<main class="wrap">
+
+<section class="screen on" id="s0" aria-labelledby="t0">
+  <h1 id="t0">¿Cuánto te falta para tu primer piso?</h1>
+  <p class="lead">Cuatro preguntas y treinta segundos. Lo calculamos con los precios de tu provincia y con pisos reales que ya están alquilados.</p>
+  <button class="btn" type="button" id="empezar">Empezar el test</button>
+  <div class="hecho">
+    <div><b>3,8</b>sueldos anuales costaba un piso en 1995</div>
+    <div><b>7,1</b>sueldos anuales cuesta hoy</div>
+    <p>El piso cuesta casi 4 veces más que en 1995 y el sueldo, solo el doble. Fuente: iAhorro con datos del INE y del Colegio de Registradores.</p>
+  </div>
+</section>
+
+<section class="screen q" id="s1" aria-labelledby="t1">
+  <div class="paso">Pregunta 1 de 4 <span class="barra"><i style="width:25%"></i></span></div>
+  <h2 id="t1">¿Cuánto te entra al mes?</h2>
+  <p class="ayuda">Tu sueldo neto. Si tienes pagas extra, súmalas repartidas en los 12 meses.</p>
+  <div class="valor" aria-hidden="true"><span id="v-neto">1.500</span> <small>€/mes</small></div>
+  <input type="range" id="neto" min="800" max="5000" step="50" value="1500" aria-label="Sueldo neto al mes en euros">
+  <div class="rango"><span>800 €</span><span>5.000 €</span></div>
+  <div class="nav"><button class="btn ghost" type="button" data-atras>Atrás</button><button class="btn" type="button" data-sig>Siguiente</button></div>
+</section>
+
+<section class="screen q" id="s2" aria-labelledby="t2">
+  <div class="paso">Pregunta 2 de 4 <span class="barra"><i style="width:50%"></i></span></div>
+  <h2 id="t2">¿Cuánto tienes ahorrado ahora?</h2>
+  <p class="ayuda">Lo que podrías usar para invertir, sin contar el colchón para imprevistos.</p>
+  <div class="valor" aria-hidden="true"><span id="v-ahorro">5.000</span> <small>€</small></div>
+  <input type="range" id="ahorro" min="0" max="80000" step="500" value="5000" aria-label="Ahorros en euros">
+  <div class="rango"><span>0 €</span><span>80.000 €</span></div>
+  <div class="chips" data-para="ahorro"><button type="button" data-v="0">Nada</button><button type="button" data-v="3000">3.000 €</button><button type="button" data-v="10000">10.000 €</button><button type="button" data-v="25000">25.000 €</button></div>
+  <div class="nav"><button class="btn ghost" type="button" data-atras>Atrás</button><button class="btn" type="button" data-sig>Siguiente</button></div>
+</section>
+
+<section class="screen q" id="s3" aria-labelledby="t3">
+  <div class="paso">Pregunta 3 de 4 <span class="barra"><i style="width:75%"></i></span></div>
+  <h2 id="t3">¿Cuánto puedes ahorrar al mes?</h2>
+  <p class="ayuda">Lo que te sobra de verdad después de pagar el alquiler o la hipoteca y los gastos.</p>
+  <div class="valor" aria-hidden="true"><span id="v-mes">250</span> <small>€/mes</small></div>
+  <input type="range" id="mes" min="0" max="2000" step="25" value="250" aria-label="Ahorro al mes en euros">
+  <div class="rango"><span>0 €</span><span>2.000 €</span></div>
+  <div class="chips" data-para="mes"><button type="button" data-v="100">100 €</button><button type="button" data-v="200">200 €</button><button type="button" data-v="400">400 €</button><button type="button" data-v="700">700 €</button></div>
+  <div class="nav"><button class="btn ghost" type="button" data-atras>Atrás</button><button class="btn" type="button" data-sig>Siguiente</button></div>
+</section>
+
+<section class="screen q" id="s4" aria-labelledby="t4">
+  <div class="paso">Pregunta 4 de 4 <span class="barra"><i style="width:100%"></i></span></div>
+  <h2 id="t4">¿En qué provincia vives?</h2>
+  <p class="ayuda">Para compararlo con lo que cuesta un piso donde vives.</p>
+  <label class="f" for="prov">Provincia</label>
+  <select id="prov"><option value="">Elige tu provincia</option></select>
+  <p class="err" id="e-prov" role="alert"></p>
+  <div class="nav"><button class="btn ghost" type="button" data-atras>Atrás</button><button class="btn" type="button" id="ver">Ver mi resultado</button></div>
+</section>
+
+<section class="screen" id="s5" aria-live="polite">
+  <p class="pre" id="r-pre">Te faltan</p>
+  <div class="big" id="r-big">14 meses</div>
+  <p class="post" id="r-post">para tu primer piso de inversión.</p>
+
+  <div class="comp">
+    <h3>Cuántos años de tu sueldo cuesta cada piso</h3>
+    <p class="nota">Cada cuadrado es un año de tu sueldo entero, sin gastar nada.</p>
+    <div class="fila">
+      <div class="t"><span id="r-casa-t">Un piso medio en Madrid</span><b id="r-casa-a">8,6 años</b></div>
+      <div class="bloques" id="r-casa-b"></div>
+      <div class="s" id="r-casa-s">296.000 €, 80 m²</div>
+    </div>
+    <div class="fila">
+      <div class="t"><span>Un piso de inversión como los nuestros</span><b id="r-inv-a">1,1 años</b></div>
+      <div class="bloques rojo" id="r-inv-b"></div>
+      <div class="s">38.000 €: la mediana de los pisos que hemos cerrado en Asturias</div>
+    </div>
+  </div>
+  <p class="frase" id="r-frase"></p>
+
+  <div class="pisos">
+    <h3>Pisos así, ya alquilados</h3>
+    <p class="nota">Pisos reales que compraron nuestros inversores, con lo que costaron y por cuánto se alquilaron.</p>
+    <div class="grid">
+      <div class="piso"><img src="https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/fotos-activos/A-7fc235/canal_762.jpg" alt="Piso en Carbayín Alto, Siero" loading="lazy" width="400" height="300"><div><b>Carbayín Alto (Siero)</b>2 hab · 65 m²<span>36.000 € <em>→ 600 €/mes</em></span></div></div>
+      <div class="piso"><img src="https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/fotos-activos/canal-historico/1527/1528.jpg" alt="Piso en El Entrego, San Martín del Rey Aurelio" loading="lazy" width="400" height="300"><div><b>El Entrego</b>3 hab · 74 m²<span>34.840 € <em>→ 600 €/mes</em></span></div></div>
+      <div class="piso"><img src="https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/fotos-activos/canal-historico/861/862.jpg" alt="Piso en Sama de Langreo" loading="lazy" width="400" height="300"><div><b>Sama (Langreo)</b>2 hab · 60 m²<span>28.000 € <em>→ 430 €/mes</em></span></div></div>
+      <div class="piso"><img src="https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/fotos-activos/canal-historico/1564/1565.jpg" alt="Piso en Puertollano" loading="lazy" width="400" height="300"><div><b>Puertollano</b>2 hab · 87 m²<span>49.000 € <em>→ 550 €/mes</em></span></div></div>
+    </div>
+  </div>
+
+  <div class="acciones">
+    <button class="btn ghost" type="button" id="compartir">Compartir mi resultado</button>
+  </div>
+
+  <div class="correo" id="correo">
+    <form id="f" novalidate>
+      <h3>Te mando el desglose y la guía</h3>
+      <p class="d">Precio, impuestos, puesta a punto, honorarios y cuánto te pediría el banco, con tus números. Y gratis los 4 primeros capítulos de nuestra guía: cómo elegir la zona y hacer los números.</p>
+      <label class="f" for="nombre">Nombre</label>
+      <input type="text" id="nombre" autocomplete="given-name" placeholder="Tu nombre">
+      <label class="f" for="email">Email</label>
+      <input type="email" id="email" autocomplete="email" placeholder="tu@email.com" required>
+      <input class="hp" type="text" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="chk"><input type="checkbox" id="acepta"><span>Quiero recibir la guía y, después, emails de CreandoUnSueldo con contenido y oportunidades de inversión. Puedo darme de baja cuando quiera. <a href="/privacidad">Privacidad</a>.</span></label>
+      <button class="btn" type="submit" id="b">Mandármelo gratis</button>
+      <p class="msg" id="m" role="status"></p>
+    </form>
+    <div class="ok" id="ok"><h3>Revisa tu email</h3><p class="d" id="okt">Te hemos enviado el desglose y la guía a <b id="okmail"></b>. Si no lo ves en unos minutos, mira en promociones o spam.</p></div>
+  </div>
+
+  <p class="fuentes">Cálculo orientativo, no es asesoramiento financiero. Piso medio: 80 m² al precio por m² de tu provincia según el Consejo General del Notariado (4.º trimestre de 2025). Piso de inversión: 38.000 €, la mediana de los pisos que hemos cerrado en Asturias, más ITP del 8 %, 1.200 € de notaría y registro, 2.000 € de puesta a punto y nuestros honorarios (4.000 € + IVA). Con hipoteca suponemos que el banco financia el 60 % del precio; depende del banco y de tu perfil. Entrada de tu casa: 30 % del precio (20 % más gastos). 1995 y hoy: <a href="https://www.iahorro.com/blog/noticias/mercado-vivienda-hipotecas-anos-90-actualidad-esfuerzo-pagar-casa" rel="noopener">iAhorro</a>.</p>
+  <button class="repetir" type="button" id="repetir">Volver a hacer el test</button>
+</section>
+</main>
+<footer><div class="wrap">© HOUSE NOGA S.L. · <a href="/">Inicio</a> · <a href="/privacidad">Privacidad</a> · info@creandounsueldo.com. Contenido formativo; no es asesoramiento financiero.</div></footer>
+
+<script>
+// Precio medio €/m² por provincia: Consejo General del Notariado, 4.º trimestre de 2025 (tabla rentai_precios_provincia_cgn)
+var PROV={"Álava":2700,"Albacete":1200,"Alicante":2100,"Almería":1500,"Asturias":1500,"Ávila":950,"Badajoz":1100,"Baleares":4100,"Barcelona":3500,"Burgos":1700,"Cáceres":1100,"Cádiz":2200,"Cantabria":2100,"Castellón":1400,"Ceuta":1500,"Ciudad Real":1100,"Córdoba":1500,"A Coruña":1900,"Cuenca":1100,"Girona":2400,"Granada":1900,"Guadalajara":1500,"Guipúzcoa":4500,"Huelva":1200,"Huesca":1300,"Jaén":1100,"La Rioja":1700,"Las Palmas":2200,"León":1300,"Lleida":1300,"Lugo":1300,"Madrid":3700,"Málaga":3000,"Melilla":1500,"Murcia":1500,"Navarra":2200,"Ourense":1300,"Palencia":1300,"Pontevedra":1700,"Salamanca":1900,"Santa Cruz de Tenerife":2300,"Segovia":1500,"Sevilla":2400,"Soria":1200,"Tarragona":2000,"Teruel":1100,"Toledo":1700,"Valencia":2800,"Valladolid":1900,"Vizcaya":3000,"Zamora":1100,"Zaragoza":2100};
+var INV={precio:38000,itp:0.08,notaria:1200,puesta:2000,honorarios:4840,hipoteca:0.6};
+INV.total=INV.precio+Math.round(INV.precio*INV.itp)+INV.notaria+INV.puesta+INV.honorarios;   // 49.080 €
+INV.necesita=INV.total-Math.round(INV.precio*INV.hipoteca);                                   // 26.280 €
+var EDGE='https://vblyzzhixeoamcstnsqk.supabase.co/functions/v1/guia-gratis';
+var q=new URLSearchParams(location.search);
+var origen=[q.get('utm_source'),q.get('utm_medium'),q.get('utm_campaign')].filter(Boolean).join('/')||(document.referrer?'ref:'+new URL(document.referrer).hostname:'directo');
+var $=function(id){return document.getElementById(id)};
+var fmt=function(n){return Math.round(n).toLocaleString('es-ES')};
+var dec=function(n){return (Math.round(n*10)/10).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})};
+var actual=0,R=null;
+
+var sel=$('prov');
+Object.keys(PROV).sort(function(a,b){return a.localeCompare(b,'es')}).forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o)});
+
+function ir(n){
+  $('s'+actual).classList.remove('on');actual=n;$('s'+n).classList.add('on');
+  window.scrollTo({top:0});
+  var foco=$('s'+n).querySelector('h1,h2,.big');if(foco){foco.setAttribute('tabindex','-1');foco.focus({preventScroll:true})}
+  try{history.replaceState(null,'',n?'#'+(n<5?'p'+n:'resultado'):location.pathname+location.search)}catch(e){}
+}
+$('empezar').onclick=function(){ir(1);if(window.fbq)fbq('trackCustom','TestEmpezado')};
+document.querySelectorAll('[data-sig]').forEach(function(b){b.onclick=function(){ir(actual+1)}});
+document.querySelectorAll('[data-atras]').forEach(function(b){b.onclick=function(){ir(actual-1)}});
+
+function pinta(id,suf){
+  var r=$(id),v=+r.value;$('v-'+suf).textContent=fmt(v);
+  r.style.setProperty('--p',((v-r.min)/(r.max-r.min)*100)+'%');
+}
+[['neto','neto'],['ahorro','ahorro'],['mes','mes']].forEach(function(x){var r=$(x[0]);r.addEventListener('input',function(){pinta(x[0],x[1])});pinta(x[0],x[1])});
+document.querySelectorAll('.chips').forEach(function(c){c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var r=$(c.dataset.para);r.value=b.dataset.v;r.dispatchEvent(new Event('input'))})});
+
+function plazo(meses){
+  if(meses<=36)return {n:meses,u:meses===1?'mes':'meses'};
+  var a=Math.round(meses/12);return {n:a,u:a===1?'año':'años'};
+}
+function bloques(el,anos){
+  el.innerHTML='';var n=Math.min(anos,40),enteros=Math.floor(n),resto=n-enteros;
+  for(var i=0;i<enteros;i++){var b=document.createElement('i');b.style.animationDelay=(i*40)+'ms';el.appendChild(b)}
+  if(resto>0.05){var p=document.createElement('i');p.style.width=Math.max(3,22*resto)+'px';p.style.animationDelay=(enteros*40)+'ms';el.appendChild(p)}
+}
+
+$('ver').onclick=function(){
+  var prov=sel.value;
+  if(!prov){$('e-prov').textContent='Elige tu provincia para comparar.';sel.focus();return}
+  $('e-prov').textContent='';
+  var neto=+$('neto').value,ahorro=+$('ahorro').value,mes=+$('mes').value,anual=neto*12;
+  var casa=Math.round(PROV[prov]*80/1000)*1000,anosCasa=casa/anual,anosInv=INV.precio/anual;
+  var falta=Math.max(0,INV.necesita-ahorro),meses=falta>0&&mes>0?Math.ceil(falta/mes):(falta>0?null:0);
+  var faltaCasa=Math.max(0,casa*0.3-ahorro),mesesCasa=faltaCasa>0&&mes>0?Math.ceil(faltaCasa/mes):(faltaCasa>0?null:0);
+  R={neto:neto,ahorro:ahorro,ahorro_mes:mes,provincia:prov,casa:casa,anos_casa:Math.round(anosCasa*10)/10,meses_casa:mesesCasa,
+     necesita:INV.necesita,falta:falta,meses:meses,total_contado:INV.total,anos_inv:anosInv};
+  if(falta===0){
+    $('r-pre').textContent=ahorro>=INV.total?'Con lo que tienes':'Con una hipoteca';
+    $('r-big').textContent='Ya puedes';$('r-big').classList.add('ok');
+    $('r-post').textContent=ahorro>=INV.total?'comprar tu primer piso de inversión, incluso al contado.':'empezar con tu primer piso de inversión.';
+    R.titular='Ya puedo empezar con mi primer piso';R.tarjeta=['Ya puedo','empezar','con mi primer piso'];
+  }else if(meses){
+    var p=plazo(meses);$('r-pre').textContent='Te faltan';$('r-big').classList.remove('ok');
+    $('r-big').textContent=p.n+' '+p.u;$('r-post').textContent='para juntar lo que necesitas para tu primer piso de inversión.';
+    R.titular='Me faltan '+p.n+' '+p.u+' para mi primer piso';R.tarjeta=['Me faltan',p.n+' '+p.u,'para mi primer piso'];
+  }else{
+    $('r-pre').textContent='Te faltan';$('r-big').classList.remove('ok');
+    $('r-big').textContent=fmt(falta)+' €';$('r-post').textContent='para tu primer piso de inversión. Si apartas algo cada mes, te decimos en cuánto lo tienes.';
+    R.titular='Me faltan '+fmt(falta)+' € para mi primer piso';R.tarjeta=['Me faltan',fmt(falta)+' €','para mi primer piso'];
+  }
+  $('r-casa-t').textContent='Un piso medio en '+prov;
+  $('r-casa-a').textContent=dec(anosCasa)+' años';
+  $('r-casa-s').textContent=fmt(casa)+' €, 80 m²';
+  $('r-inv-a').textContent=dec(anosInv)+(anosInv<2&&dec(anosInv)==='1,0'?' año':' años');
+  var frase;
+  if(mesesCasa===0)frase='Ya tienes la entrada de un piso medio en '+prov+'. La diferencia es que un piso de inversión no lo pagas tú: lo va pagando el alquiler.';
+  else if(mesesCasa){var pc=plazo(mesesCasa);frase='Para la entrada de un piso medio en '+prov+' (unos '+fmt(casa*0.3)+' €) tardarías '+pc.n+' '+pc.u+'. Tu primer piso no tiene por qué ser tu casa: puede ser el que te ayude a pagarla.'}
+  else frase='La entrada de un piso medio en '+prov+' son unos '+fmt(casa*0.3)+' €. Tu primer piso no tiene por qué ser tu casa: puede ser el que te ayude a pagarla.';
+  $('r-frase').textContent=frase;
+  ir(5);
+  bloques($('r-casa-b'),anosCasa);bloques($('r-inv-b'),anosInv);
+  if(window.fbq)fbq('trackCustom','TestCompletado',{provincia:prov});
+};
+$('repetir').onclick=function(){ir(1)};
+
+// Tarjeta para stories (1080 × 1920)
+async function tarjeta(){
+  try{await Promise.all([document.fonts.load('800 120px "Bricolage Grotesque"'),document.fonts.load('600 40px Inter')])}catch(e){}
+  var c=document.createElement('canvas');c.width=1080;c.height=1920;var x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,1080,1920);
+  x.fillStyle='#E31E24';x.fillRect(0,0,1080,14);
+  x.textBaseline='alphabetic';
+  x.font='600 40px Inter, sans-serif';x.fillStyle='#171213';x.fillText('CREANDO',90,150);
+  var w=x.measureText('CREANDO ').width;x.fillStyle='#E31E24';x.fillText('UN SUELDO',90+w,150);
+  function lineas(t,font,max){x.font=font;var pal=t.split(' '),l=[],a='';pal.forEach(function(p){var s=a?a+' '+p:p;if(x.measureText(s).width>max&&a){l.push(a);a=p}else a=s});if(a)l.push(a);return l}
+  // titular en tres trozos: «Me faltan» · «6 años» (rojo) · «para mi primer piso»
+  var y=300,partes=R.tarjeta;
+  partes.forEach(function(pt,i){
+    var big=i===1,font=big?'800 200px "Bricolage Grotesque", sans-serif':'800 96px "Bricolage Grotesque", sans-serif';
+    lineas(pt,font,900).forEach(function(l){y+=big?200:104;x.font=font;x.fillStyle=big?'#E31E24':'#171213';x.fillText(l,90,y)});
+    if(big)y+=12;
+  });
+  y+=170;
+  function fila(texto,anos,color){
+    x.font='500 38px Inter, sans-serif';x.fillStyle='#171213';x.fillText(texto,90,y);
+    x.font='800 52px "Bricolage Grotesque", sans-serif';var t=dec(anos)+' años',tw=x.measureText(t).width;x.fillText(t,990-tw,y);
+    y+=34;var n=Math.min(anos,40),i=0,bx=90,by=y,lado=44,gap=8;
+    for(;i<Math.floor(n);i++){x.fillStyle=color;x.fillRect(bx,by,lado,lado);bx+=lado+gap;if(bx+lado>990){bx=90;by+=lado+gap}}
+    var r=n-Math.floor(n);if(r>0.05){x.fillStyle=color;x.fillRect(bx,by,Math.max(6,lado*r),lado)}
+    y=by+lado+90;
+  }
+  fila('Piso medio en '+R.provincia,R.casa/(R.neto*12),'#171213');
+  fila('Mi primer piso de inversión',R.anos_inv,'#E31E24');
+  x.font='400 32px Inter, sans-serif';x.fillStyle='#6b6264';x.fillText('Cada cuadrado, un año de mi sueldo entero.',90,y-40);
+  x.fillStyle='#FEF2F2';x.fillRect(0,1560,1080,360);
+  x.fillStyle='#171213';x.font='800 72px "Bricolage Grotesque", sans-serif';x.fillText('¿Y a ti?',90,1680);
+  x.font='500 42px Inter, sans-serif';x.fillText('Haz el test en creandounsueldo.com/test',90,1760);
+  return new Promise(function(ok){c.toBlob(ok,'image/png')});
+}
+$('compartir').onclick=async function(){
+  var b=this;b.disabled=true;
+  try{
+    var blob=await tarjeta(),file=new File([blob],'mi-primer-piso.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:R.titular+'. ¿Y tú? https://www.creandounsueldo.com/test'})}
+    else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mi-primer-piso.png';document.body.appendChild(a);a.click();a.remove();b.textContent='Imagen descargada'}
+    if(window.fbq)fbq('trackCustom','TestCompartido');
+  }catch(e){}
+  b.disabled=false;
+};
+
+$('f').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var m=$('m'),b=$('b'),email=$('email').value.trim(),nombre=$('nombre').value.trim();
+  m.className='msg';m.textContent='';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){m.className='msg err';m.textContent='Escribe un email válido para enviarte el desglose.';$('email').focus();return}
+  if(!$('acepta').checked){m.className='msg err';m.textContent='Marca la casilla para que podamos enviártelo.';return}
+  b.disabled=true;b.textContent='Enviando…';
+  try{
+    var r=await fetch(EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'solicitar',email:email,nombre:nombre,acepta:true,origen:'test/'+origen,web:$('web').value,test:R})});
+    var d=await r.json();
+    if(!r.ok||d.error)throw new Error(d.error||'No hemos podido enviártelo. Escríbenos a info@creandounsueldo.com');
+    $('f').style.display='none';$('okmail').textContent=email;if(d.pendiente&&d.mensaje)$('okt').textContent=d.mensaje;$('ok').style.display='block';
+    if(window.fbq)fbq('track','Lead',{content_name:'test-primer-paso'});
+  }catch(err){m.className='msg err';m.textContent=err.message;b.disabled=false;b.textContent='Mandármelo gratis'}
+});
+</script>
+</body>
+</html>
