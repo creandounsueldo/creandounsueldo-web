@@ -15,20 +15,21 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--red:#E31E24;--red-d:#b9161b;--ink:#171213;--muted:#6b6264;--line:#ece7e7;--rose:#FEF2F2;--paper:#faf8f7}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:0 20px}
 header{border-bottom:1px solid var(--line)}
 header .wrap{max-width:1040px;height:60px;display:flex;align-items:center;justify-content:space-between}
-.brand{font-weight:600;text-decoration:none;letter-spacing:.02em}.brand b{color:var(--red)}
+.brand{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:2px;text-decoration:none}.brand b{color:var(--red)}
 header nav a{font-size:14px;color:var(--muted);text-decoration:none}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
-h1,h2,.big{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.025em}
+[tabindex="-1"]:focus{outline:none}
+h1,h2,.big{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;letter-spacing:-.025em}
 h1{font-size:clamp(36px,8vw,56px);line-height:.98;margin-bottom:18px}
 .lead{font-size:18px;color:#3b3335;margin-bottom:26px}
 .btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:17px;background:var(--red);color:#fff;border:0;border-radius:10px;padding:16px 26px;cursor:pointer;text-decoration:none;min-height:54px}
@@ -41,7 +42,7 @@ h1{font-size:clamp(36px,8vw,56px);line-height:.98;margin-bottom:18px}
 /* intro */
 .hecho{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .hecho div{font-size:14px;color:var(--muted)}
-.hecho b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:40px;line-height:1;color:var(--ink);margin-bottom:6px}
+.hecho b{display:block;font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;font-size:40px;line-height:1;color:var(--ink);margin-bottom:6px}
 .hecho div:last-child b{color:var(--red)}
 .hecho p{grid-column:1/-1;font-size:12px;color:var(--muted)}
 /* preguntas */
@@ -50,7 +51,7 @@ h1{font-size:clamp(36px,8vw,56px);line-height:.98;margin-bottom:18px}
 .barra i{display:block;height:100%;background:var(--red);transition:width .3s}
 .q h2{font-size:clamp(28px,6.4vw,38px);line-height:1.05;margin-bottom:8px}
 .q .ayuda{color:var(--muted);font-size:15px;margin-bottom:26px}
-.valor{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(56px,15vw,88px);line-height:1;letter-spacing:-.03em;margin-bottom:18px;font-variant-numeric:tabular-nums}
+.valor{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;font-size:clamp(56px,15vw,88px);line-height:1;letter-spacing:-.03em;margin-bottom:18px;font-variant-numeric:tabular-nums}
 .valor small{font-size:.4em;color:var(--muted);font-weight:600;letter-spacing:0}
 input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--red) var(--p,50%),var(--line) var(--p,50%))}
@@ -77,14 +78,14 @@ select{width:100%;font:inherit;font-size:18px;padding:16px 14px;border:1px solid
 .comp .nota{font-size:14px;color:var(--muted);margin-bottom:18px}
 .fila{margin-bottom:22px}
 .fila .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;margin-bottom:8px}
-.fila .t b{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;white-space:nowrap}
+.fila .t b{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;font-size:24px;white-space:nowrap}
 .bloques{display:flex;flex-wrap:wrap;gap:4px}
 .bloques i{display:block;height:22px;width:22px;border-radius:3px;background:var(--ink);transform-origin:left;animation:sale .35s both}
 .bloques.rojo i{background:var(--red)}
 @keyframes sale{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .fila .s{font-size:13px;color:var(--muted);margin-top:6px}
 .frase{background:var(--rose);border-left:3px solid var(--red);padding:14px 16px;border-radius:6px;font-size:16px;margin:6px 0 32px}
-.pisos h3{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
+.pisos h3{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
 .pisos .nota{font-size:14px;color:var(--muted);margin-bottom:16px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .piso{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
@@ -96,7 +97,7 @@ select{width:100%;font:inherit;font-size:18px;padding:16px 14px;border:1px solid
 .acciones{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 40px}
 .acciones .btn{flex:1 1 220px}
 .correo{background:var(--paper);border-radius:12px;padding:24px 20px}
-.correo h3{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
+.correo h3{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.5px;font-size:26px;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
 .correo p.d{color:#3b3335;font-size:15px;margin-bottom:18px}
 label.f{display:block;font-size:13px;font-weight:500;margin-bottom:5px}
 input[type=text],input[type=email]{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1px solid #d9d2d3;border-radius:8px;background:#fff;margin-bottom:10px}
@@ -323,25 +324,25 @@ $('repetir').onclick=function(){ir(1)};
 
 // Tarjeta para stories (1080 × 1920)
 async function tarjeta(){
-  try{await Promise.all([document.fonts.load('800 120px "Bricolage Grotesque"'),document.fonts.load('600 40px Inter')])}catch(e){}
+  try{await Promise.all([document.fonts.load('400 120px "Bebas Neue"'),document.fonts.load('500 40px "DM Sans"')])}catch(e){}
   var c=document.createElement('canvas');c.width=1080;c.height=1920;var x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,1080,1920);
   x.fillStyle='#E31E24';x.fillRect(0,0,1080,14);
   x.textBaseline='alphabetic';
-  x.font='600 40px Inter, sans-serif';x.fillStyle='#171213';x.fillText('CREANDO',90,150);
+  x.font='400 56px "Bebas Neue", sans-serif';x.fillStyle='#171213';x.fillText('CREANDO',90,150);
   var w=x.measureText('CREANDO ').width;x.fillStyle='#E31E24';x.fillText('UN SUELDO',90+w,150);
   function lineas(t,font,max){x.font=font;var pal=t.split(' '),l=[],a='';pal.forEach(function(p){var s=a?a+' '+p:p;if(x.measureText(s).width>max&&a){l.push(a);a=p}else a=s});if(a)l.push(a);return l}
   // titular en tres trozos: «Me faltan» · «6 años» (rojo) · «para mi primer piso»
   var y=300,partes=R.tarjeta;
   partes.forEach(function(pt,i){
-    var big=i===1,font=big?'800 200px "Bricolage Grotesque", sans-serif':'800 96px "Bricolage Grotesque", sans-serif';
+    var big=i===1,font=big?'400 250px "Bebas Neue", sans-serif':'400 120px "Bebas Neue", sans-serif';
     lineas(pt,font,900).forEach(function(l){y+=big?200:104;x.font=font;x.fillStyle=big?'#E31E24':'#171213';x.fillText(l,90,y)});
     if(big)y+=12;
   });
   y+=170;
   function fila(texto,anos,color){
-    x.font='500 38px Inter, sans-serif';x.fillStyle='#171213';x.fillText(texto,90,y);
-    x.font='800 52px "Bricolage Grotesque", sans-serif';var t=dec(anos)+' años',tw=x.measureText(t).width;x.fillText(t,990-tw,y);
+    x.font='500 38px \"DM Sans\", sans-serif';x.fillStyle='#171213';x.fillText(texto,90,y);
+    x.font='400 65px "Bebas Neue", sans-serif';var t=dec(anos)+' años',tw=x.measureText(t).width;x.fillText(t,990-tw,y);
     y+=34;var n=Math.min(anos,40),i=0,bx=90,by=y,lado=44,gap=8;
     for(;i<Math.floor(n);i++){x.fillStyle=color;x.fillRect(bx,by,lado,lado);bx+=lado+gap;if(bx+lado>990){bx=90;by+=lado+gap}}
     var r=n-Math.floor(n);if(r>0.05){x.fillStyle=color;x.fillRect(bx,by,Math.max(6,lado*r),lado)}
@@ -349,10 +350,10 @@ async function tarjeta(){
   }
   fila('Piso medio en '+R.provincia,R.casa/(R.neto*12),'#171213');
   fila('Mi primer piso de inversión',R.anos_inv,'#E31E24');
-  x.font='400 32px Inter, sans-serif';x.fillStyle='#6b6264';x.fillText('Cada cuadrado, un año de mi sueldo entero.',90,y-40);
+  x.font='400 32px \"DM Sans\", sans-serif';x.fillStyle='#6b6264';x.fillText('Cada cuadrado, un año de mi sueldo entero.',90,y-40);
   x.fillStyle='#FEF2F2';x.fillRect(0,1560,1080,360);
-  x.fillStyle='#171213';x.font='800 72px "Bricolage Grotesque", sans-serif';x.fillText('¿Y a ti?',90,1680);
-  x.font='500 42px Inter, sans-serif';x.fillText('Haz el test en creandounsueldo.com/test',90,1760);
+  x.fillStyle='#171213';x.font='400 90px "Bebas Neue", sans-serif';x.fillText('¿Y a ti?',90,1680);
+  x.font='500 42px \"DM Sans\", sans-serif';x.fillText('Haz el test en creandounsueldo.com/test',90,1760);
   return new Promise(function(ok){c.toBlob(ok,'image/png')});
 }
 $('compartir').onclick=async function(){
