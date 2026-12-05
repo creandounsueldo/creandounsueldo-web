@@ -65,6 +65,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:13px;color:var(
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
 if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+try{if(localStorage.getItem('cookiesAccepted')!=='all')fbq('consent','revoke')}catch(e){fbq('consent','revoke')}
 fbq('init','1664395115220620');fbq('track','PageView');
 </script>
 </head>
@@ -133,5 +134,6 @@ document.getElementById('f').addEventListener('submit',async function(e){
   }catch(err){m.className='msg err';m.textContent=err.message;b.disabled=false;b.textContent='Enviarme la guía gratis'}
 });
 </script>
+<script src="/consentimiento.js" defer></script>
 </body>
 </html>
