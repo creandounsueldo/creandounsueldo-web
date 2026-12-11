@@ -59,7 +59,7 @@
   var CANAL = 'https://chat.whatsapp.com/HUe8BCEuOhf657vbt8dfOj';
   var REGISTRO = 'https://vblyzzhixeoamcstnsqk.supabase.co/functions/v1/canal-clic';
   // IDs de los píxeles de cada plataforma (vacío = desactivado)
-  var PIXELES = { meta: '1664395115220620', tiktok: '', google: '', x: '' };
+  var PIXELES = { meta: '1664395115220620', tiktok: '', google: '', x: 'rjb5k', x_evento: 'tw-rjb5k-16gs19' };
 
   var q = new URLSearchParams(location.search);
   var visitante = '';
@@ -102,11 +102,14 @@
       window.gtag = function(){ dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', PIXELES.google.split('/')[0]);
       if (PIXELES.google.indexOf('/') > 0) gtag('event', 'conversion', { send_to: PIXELES.google });
     }
-    if (PIXELES.x) {
+    // X no tiene modo de consentimiento: solo se carga si se aceptaron todas las cookies
+    var aceptadas = false; try { aceptadas = localStorage.getItem('cookiesAccepted') === 'all'; } catch (e) {}
+    if (PIXELES.x && aceptadas) {
       !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments)},
       s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
       a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
       twq('config', PIXELES.x);
+      if (PIXELES.x_evento) twq('event', PIXELES.x_evento, {});   // «Entra al canal» (conversión de los anuncios de X)
     }
   } catch (e) {}
 

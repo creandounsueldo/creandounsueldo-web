@@ -97,7 +97,7 @@ ol li::before{content:counter(p);flex-shrink:0;width:30px;height:30px;border-rad
 (function () {
   // El origen del anuncio (utm, fbclid) pasa a /canal, que lo registra y manda el evento Lead al píxel
   var q = new URLSearchParams(location.search), d = new URLSearchParams();
-  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function (k) { if (q.get(k)) d.set(k, q.get(k)); });
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','twclid'].forEach(function (k) { if (q.get(k)) d.set(k, q.get(k)); });
   if (!d.get('utm_source')) { d.set('utm_source', 'web'); d.set('utm_medium', 'unete'); }
   document.querySelectorAll('a.ir').forEach(function (a) { a.href = '/canal?' + d.toString(); });
   // Botón fijo abajo cuando el principal ya no se ve
@@ -109,6 +109,13 @@ ol li::before{content:counter(p);flex-shrink:0;width:30px;height:30px;border-rad
   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   try{if(localStorage.getItem('cookiesAccepted')!=='all')fbq('consent','revoke')}catch(e){fbq('consent','revoke')}
 fbq('init', '1664395115220620'); fbq('track', 'PageView');
+  // Píxel de X (visita), solo con todas las cookies aceptadas: X no tiene modo de consentimiento
+  try { if (localStorage.getItem('cookiesAccepted') === 'all') {
+    !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments)},
+    s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
+    a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+    twq('config', 'rjb5k');
+  } } catch (e) {}
 })();
 </script>
 <script src="/consentimiento.js" defer></script>
