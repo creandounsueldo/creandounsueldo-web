@@ -87,6 +87,7 @@ function pintarLogin(msg = '') {
     e.preventDefault();
     const pw = document.getElementById('pw').value;
     if (!pw) return enlace();
+    document.activeElement?.blur();   // iPhone: si el teclado sigue abierto al cambiar de pantalla, el menú se queda a media altura
     const { error } = await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw });
     if (error) return pintarLogin('Email o contraseña incorrectos. Prueba con «Mándame un enlace».');
     arrancar();
@@ -697,6 +698,14 @@ async function arrancar() {
   pintar();
 }
 addEventListener('hashchange', () => { scrollTo(0, 0); pintar(); });
+// iPhone (app en pantalla de inicio): al cerrar el teclado a veces no recupera la altura y el menú de abajo flota.
+// Al perder el foco se fuerza a recalcular.
+addEventListener('focusout', () => setTimeout(() => {
+  const t = document.activeElement?.tagName;
+  if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
+  const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y);
+  document.documentElement.style.minHeight = '100.1%'; requestAnimationFrame(() => { document.documentElement.style.minHeight = ''; });
+}, 120));
 sb.auth.onAuthStateChange((ev) => {
   if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => pedirClave('Pon tu nueva contraseña'), 600); return; }
   if (ev === 'SIGNED_IN' && !S.yo) arrancar();
