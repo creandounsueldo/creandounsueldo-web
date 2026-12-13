@@ -109,7 +109,7 @@ function marco(cuerpo, tab) {
       <button id="b-rec" aria-label="Actualizar">Actualizar</button></header>
     <main id="main">${cuerpo}</main>
     <nav class="tabs" aria-label="Secciones">${Object.entries(tabs()).map(([k, t]) => `<a href="#${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#i-${k}"/></svg>${t}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</a>`).join('')}</nav>`;
-  document.getElementById('b-rec').onclick = () => { S.hoy = S.pisos = S.caps = S.clientes = S.mk = S.alertas = null; S.piso = {}; pintar(); };
+  document.getElementById('b-rec').onclick = () => { S.hoy = S.pisos = S.caps = S.clientes = S.mk = S.alertas = S.adm = S.eq = null; S.piso = {}; pintar(); };
 }
 const cargando = '<p class="muted">Cargando…</p>';
 
@@ -123,6 +123,8 @@ async function pintar() {
     if (r === 'clientes') return await vistaClientes();
     if (r === 'mas') return vistaMas();
     if (r === 'marketing') return await vistaMarketing();
+    if (r === 'admin') return await vistaAdmin();
+    if (r === 'equipo') return await vistaEquipo();
     if (r === 'alertas') return await vistaAlertas();
     if (r === 'subir' || r.startsWith('subir/')) return vistaSubir(r.split('/')[1]);
     return await vistaHoy();
@@ -190,7 +192,7 @@ function tarjetaOp(o) {
   return `<div class="card">
     <div style="display:flex;gap:12px;align-items:flex-start">
       <span class="nota ${claseNota(o.nota)}" title="Nota del análisis">${o.nota != null ? String(o.nota).replace(".", ",") : "—"}</span>
-      <div style="flex:1;min-width:0"><b>${esc(o.ciudad || o.titulo || 'Sin datos')}</b> <span class="muted small">OP-${o.id}</span>
+      <div style="flex:1;min-width:0"><b>${esc(o.ciudad || o.titulo || 'Sin datos')}</b> <span class="muted small">OP-${o.id} · ${esc(cuando(o.creado))}</span>
         <div class="small">${eur(o.precio)}${det ? ' · ' + esc(det) : ''}</div>
         ${o.alquiler ? `<div class="small muted">Alquiler ${esc(o.alquiler)} €/mes · ${pct(o.bruta)} bruta${o.reforma ? ' · reforma ~' + eur(o.reforma) : ''}</div>` : o.analisis_estado !== 'ok' ? '<div class="small" style="color:var(--rojo-o)">Sin análisis: falta la captura del anuncio</div>' : ''}
       </div></div>
@@ -548,16 +550,125 @@ async function vistaMarketing() {
   };
 }
 
+// ------------------------------------------------------------------ ADMINISTRACIÓN (dirección)
+const eur2 = (n) => (n == null || isNaN(Number(n))) ? '—' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+async function vistaAdmin() {
+  if (!S.adm) { marco(cargando, 'mas'); S.adm = await api('admin'); }
+  const a = S.adm, t = a.trimestre;
+  const GRAV = { alta: '🔴', media: '🟠', baja: '⚪' };
+  marco(`<p><a href="#mas">← Más</a></p><h2>Administración</h2>
+    <form id="f-doc" class="card"><b>Subir una factura o ticket</b><p class="small muted" style="margin:4px 0 8px">Foto o PDF: lo leo y lo registro como en el grupo de Administración.</p>
+      <input id="doc-f" type="file" accept="application/pdf,image/*" required><input id="doc-n" placeholder="Nota (opcional): «es de la reforma de Siero», «comida con cliente»…" style="margin-top:8px">
+      <button class="btn full" style="margin-top:8px" type="submit">Registrar</button></form>
+    <div class="card"><dl class="kv"><dt>Trimestre (desde ${esc(cuando(t.desde))})</dt><dd>Ingresos ${eur2(t.ingresos)} · gastos ${eur2(t.gastos)}</dd>
+      <dt>IVA</dt><dd>Repercutido ${eur2(t.iva_repercutido)} · soportado ${eur2(t.iva_soportado)} → <b>${eur2(t.iva_repercutido - t.iva_soportado)}</b></dd>
+      ${a.prestamo ? `<dt>Préstamo</dt><dd>Próxima cuota ${eur2(a.prestamo.cuota)} el ${esc(cuando(a.prestamo.fecha))}</dd>` : ''}
+      <dt>Banco</dt><dd>${a.movimientos_sin_cuadrar} movimientos sin cuadrar</dd></dl></div>
+    ${a.vencimientos.length ? `<h3>Próximos impuestos</h3>${a.vencimientos.map((v) => `<div class="fila"><div class="txt"><b>Modelo ${esc(v.modelo)} · ${esc(v.periodo || '')}</b><small>Hasta el ${esc(cuando(v.fecha_limite))}${v.importe ? ' · ' + eur2(v.importe) : ''} · ${esc(v.estado || '')}</small></div></div>`).join('')}` : ''}
+    <h3>Honorarios por cobrar${a.cobros.length ? `<span class="n">${a.cobros.length}</span>` : ''}</h3>
+    ${a.cobros.length ? a.cobros.map((c) => `<a class="fila" href="#piso/${esc(c.activo_id)}"><div class="txt"><b>${eur(c.importe)} · ${esc(c.que)}</b><small>${esc(c.etiqueta)}${c.comprador ? ' · ' + esc(c.comprador) : ''}${c.lleva ? ' · ' + esc(c.lleva) : ''}</small></div><span class="chev">›</span></a>`).join('') : '<div class="vacio">Nada pendiente de cobrar.</div>'}
+    <h3>Incidencias abiertas${a.incidencias.length ? `<span class="n">${a.incidencias.length}</span>` : ''}</h3>
+    ${a.incidencias.length ? a.incidencias.map((i) => `<div class="card"><b>${GRAV[i.gravedad] || ''} ${esc(i.titulo)}</b>${i.detalle ? `<p class="small muted" style="margin:4px 0 0">${esc(i.detalle).slice(0, 400)}</p>` : ''}
+      <div class="botones"><button class="btn verde mini" data-inc="${i.id}:resuelta">Resuelta</button><button class="btn linea mini" data-inc="${i.id}:descartada">Descartar</button></div></div>`).join('') : '<div class="vacio">Ninguna. 👌</div>'}
+    <h3>Últimas facturas</h3>
+    ${a.facturas.map((f) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.nombre || '—')}</b><b>${eur2(f.total)}</b></div>
+      <div class="small muted">${f.tipo === 'emitida' ? 'Emitida' : 'Recibida'} · ${esc(cuando(f.fecha))}${f.piso ? ' · ' + esc(f.piso) : ''}${f.concepto ? ' · ' + esc(f.concepto).slice(0, 80) : ''}</div>
+      <div class="botones">${f.url ? `<a class="btn linea mini" href="${esc(f.url)}" target="_blank" rel="noopener">Ver</a>` : ''}${f.tipo === 'recibida' ? `<button class="btn linea mini" data-fac="${f.id}:cor">Corregir</button><button class="btn linea mini" data-fac="${f.id}:reforma">Reforma cliente</button><button class="btn linea mini" data-fac="${f.id}:atencion">Atención clientes</button><button class="btn linea mini" data-fac="${f.id}:del">Borrar</button>` : ''}</div></div>`).join('')}`, 'mas');
+  document.querySelectorAll('[data-inc]').forEach((b) => b.onclick = async () => {
+    const [id, estado] = b.dataset.inc.split(':'); b.disabled = true;
+    await hacer(() => api('admin_incidencia', { id: Number(id), estado }), estado === 'resuelta' ? 'Resuelta' : 'Descartada');
+    S.adm = null; vistaAdmin();
+  });
+  document.querySelectorAll('[data-fac]').forEach((b) => b.onclick = async () => {
+    const [id, op] = b.dataset.fac.split(':');
+    let texto;
+    if (op === 'cor') { texto = prompt('¿Qué hay que cambiar? (fecha, importe, proveedor, piso…)'); if (!texto) return; }
+    if (op === 'del' && !confirm('¿Anular este registro?')) return;
+    b.disabled = true;
+    await hacer(() => api('admin_factura', { id: Number(id), op, texto }), 'Hecho');
+    S.adm = null; setTimeout(vistaAdmin, op === 'cor' ? 4000 : 300);
+  });
+  document.getElementById('f-doc').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Leyendo la factura…';
+    try {
+      const ruta = await subirArchivo(document.getElementById('doc-f').files[0], { para: 'admin' });
+      const r = await api('admin_doc', { ruta, nota: document.getElementById('doc-n').value.trim() || undefined });
+      if (r.error) throw new Error(r.error);
+      toast(`Registrada (#${r.id}). La tarjeta sale también en el grupo de Administración.`);
+      S.adm = null; vistaAdmin();
+    } catch (err) { toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Registrar'; }
+  };
+}
+
+// ------------------------------------------------------------------ EL EQUIPO (dirección)
+async function vistaEquipo() {
+  if (!S.eq) { marco(cargando, 'mas'); S.eq = await api('equipo'); }
+  marco(`<p><a href="#mas">← Más</a></p><h2>El equipo</h2>
+    ${S.eq.map((e) => `<details class="card"><summary><b>${esc(e.nombre)}</b> <span class="small muted">· ${e.pisos.length} pisos · ${e.pasos} pasos de postventa · ${e.llamando} llamando${e.clientes ? ` · <span style="color:var(--rojo-o)">${e.clientes} clientes sin atender</span>` : ''}</span>
+        ${!e.tiene_email ? '<div class="small" style="color:var(--rojo-o)">Sin email: aún no puede entrar en la app</div>' : ''}</summary>
+      <div class="small muted" style="margin:6px 0">Captados este mes: ${e.captados_mes} · movimientos en captación (7 días): ${e.movimiento_7d}</div>
+      ${e.pisos.length ? e.pisos.map((p) => `<a class="fila" href="#piso/${esc(p.id)}"><div class="txt"><b>${esc(p.etiqueta)}</b><small>${esc(ESTADO[p.status] || p.status)}${p.siguiente ? ' · siguiente: ' + esc(p.siguiente) : ''}</small></div><span class="chev">›</span></a>`).join('') : '<p class="small muted">No lleva pisos ahora mismo.</p>'}
+    </details>`).join('')}`, 'mas');
+}
+
 // ------------------------------------------------------------------ MÁS
 function vistaMas() {
   const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   marco(`<h2>Más</h2>
     <div class="card"><b>${esc(S.yo?.nombre || '')}</b><div class="muted small">${S.yo?.rol === 'direccion' ? 'Dirección' : 'Comercial'}</div>
-      <button class="btn linea mini" id="b-salir" style="margin-top:10px">Cerrar sesión</button></div>
+      <div class="botones"><button class="btn linea mini" id="b-clave">Poner o cambiar contraseña</button><button class="btn linea mini" id="b-salir">Cerrar sesión</button></div></div>
+    <div class="card" id="c-push"><b>Avisos en este móvil</b><p class="small muted" style="margin:6px 0 8px">Pisos nuevos para llamar, clientes interesados y lo que tengas que revisar.</p>
+      ${!('PushManager' in window) ? `<p class="small">${esIOS && !instalada ? 'En iPhone los avisos solo funcionan con la app añadida a la pantalla de inicio: ábrela desde el icono.' : 'Este navegador no admite avisos.'}</p>`
+        : Notification.permission === 'denied' ? '<p class="small">Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → CreandoUnSueldo.</p>'
+        : '<button class="btn mini" id="b-push">Activar avisos</button>'}</div>
     ${instalada ? '' : `<div class="card"><b>Tenla como una app en el móvil</b><p class="small muted" style="margin:6px 0 0">${esIOS ? 'En Safari: botón Compartir → «Añadir a pantalla de inicio».' : 'En Chrome: menú ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p></div>`}
+    ${dir() ? `<a class="fila" href="#admin"><div class="txt"><b>Administración</b><small>Facturas, incidencias, impuestos, cobros de honorarios</small></div><span class="chev">›</span></a>
+      <a class="fila" href="#equipo"><div class="txt"><b>El equipo</b><small>Qué tiene pendiente cada comercial</small></div><span class="chev">›</span></a>` : ''}
     <div class="card"><b>Telegram sigue funcionando</b><p class="small muted" style="margin:6px 0 0">Todo lo que hagas aquí sale también en los grupos y en el bot, y al revés: es lo mismo por dentro.</p></div>`, 'mas');
   document.getElementById('b-salir').onclick = async () => { await sb.auth.signOut(); location.hash = ''; pintarLogin(); };
+  document.getElementById('b-clave').onclick = () => pedirClave();
+  const bp = document.getElementById('b-push');
+  if (bp) {
+    estadoPush().then((on) => { if (on) { bp.textContent = 'Avisos activados ✓ · probar'; } });
+    bp.onclick = async () => { bp.disabled = true; try { await activarPush(); toast('Hecho: te acaba de llegar un aviso de prueba'); bp.textContent = 'Avisos activados ✓ · probar'; } catch (e) { toast('⚠️ ' + e.message); } bp.disabled = false; };
+  }
+}
+
+// ------------------------------------------------------------------ avisos push y contraseña
+const b64u = (t) => { const p = '='.repeat((4 - t.length % 4) % 4); const r = atob((t + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+async function estadoPush() {
+  try { const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription()) && Notification.permission === 'granted'; } catch (_) { return false; }
+}
+async function activarPush() {
+  const permiso = await Notification.requestPermission();
+  if (permiso !== 'granted') throw new Error('No has dado permiso para los avisos');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) { const { clave } = await api('push_clave'); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(clave) }); }
+  const r = await api('push_alta', { sub: sub.toJSON(), ua: navigator.userAgent });
+  if (!r.enviados) throw new Error('Te he apuntado, pero el aviso de prueba no ha salido. Vuelve a probar en un rato.');
+}
+function pedirClave(titulo = 'Pon tu contraseña') {
+  const h = document.createElement('div'); h.className = 'hoja';
+  h.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h4>${esc(titulo)}</h4>
+    <p class="small muted" style="margin:0 0 8px">Con ella entras con tu email aunque no te llegue el enlace (también desde el icono del iPhone).</p>
+    <input id="nc1" type="password" autocomplete="new-password" placeholder="Contraseña (mínimo 8)" minlength="8" required>
+    <input id="nc2" type="password" autocomplete="new-password" placeholder="Repítela" minlength="8" required style="margin-top:8px">
+    <button class="btn rojo full" style="margin-top:10px" type="submit">Guardar contraseña</button>
+    <button class="btn linea full" style="margin-top:8px" type="button" id="nc-no">Cancelar</button></form>`;
+  document.body.append(h);
+  h.querySelector('#nc-no').onclick = () => h.remove();
+  h.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const a = h.querySelector('#nc1').value, b = h.querySelector('#nc2').value;
+    if (a !== b) return toast('No coinciden');
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return toast('⚠️ ' + (/weak|short|least/i.test(error.message) ? 'Demasiado corta o sencilla' : error.message));
+    h.remove(); toast('Contraseña guardada'); if (ruta() === 'mas') vistaMas();
+  };
+  h.querySelector('#nc1').focus();
 }
 
 // ------------------------------------------------------------------ hoja para elegir
@@ -586,6 +697,9 @@ async function arrancar() {
   pintar();
 }
 addEventListener('hashchange', () => { scrollTo(0, 0); pintar(); });
-sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !S.yo) arrancar(); });
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => pedirClave('Pon tu nueva contraseña'), 600); return; }
+  if (ev === 'SIGNED_IN' && !S.yo) arrancar();
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/equipo/sw.js').catch(() => {});
 arrancar();
