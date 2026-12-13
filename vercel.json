@@ -49,6 +49,14 @@
       "destination": "/alertas/index.html"
     },
     {
+      "source": "/equipo",
+      "destination": "/equipo/index.html"
+    },
+    {
+      "source": "/equipo/",
+      "destination": "/equipo/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     },

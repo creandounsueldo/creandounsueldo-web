@@ -1,0 +1,454 @@
+// App del equipo de CreandoUnSueldo: Hoy · Captación · Pisos (con la postventa) · Clientes · Más.
+// Habla con la función `app` de Supabase, que usa los mismos procesos que los bots de Telegram.
+import { createClient } from '/equipo/supabase.js';
+
+const SUPA_URL = 'https://vblyzzhixeoamcstnsqk.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZibHl6emhpeGVvYW1jc3Ruc3FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NTk5MzUsImV4cCI6MjA5MTIzNTkzNX0.wRTF5dEeI2TkNfUm_xnWJCglE6SWfW_0kri0avfOVRI'; // clave pública (la misma que la web)
+const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+const S = { yo: null, hoy: null, pisos: null, piso: {}, caps: null, clientes: null, fCap: 'libres', fPisos: 'mios', fCli: 'nuevos', cargando: {} };
+const $root = document.getElementById('root');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = (n) => (n == null || n === '' || isNaN(Number(n))) ? '—' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + ' €';
+const pct = (n) => (n == null || n === '' || isNaN(Number(n))) ? '—' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %';
+const tel = (t) => String(t || '').replace(/[^\d+]/g, '');
+const wa = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 9) d = '34' + d; return d; };
+const cuando = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso), hoy = new Date();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return new Date(iso + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === hoy.toDateString()) return 'hoy, ' + h;
+  const ayer = new Date(hoy); ayer.setDate(hoy.getDate() - 1);
+  if (d.toDateString() === ayer.toDateString()) return 'ayer, ' + h;
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+};
+const ESTADO = { pte_validacion: 'Por validar', disponible: 'Disponible', reservado: 'Reservado', arras: 'Arras', notaria: 'Notaría', puesta_a_punto: 'Puesta a punto', busqueda_inquilino: 'Buscando inquilino', alquilado: 'Alquilado', descartado: 'Cancelado' };
+const ORDEN = ['pte_validacion', 'disponible', 'reservado', 'arras', 'notaria', 'puesta_a_punto', 'busqueda_inquilino', 'alquilado'];
+const MOTIVOS = ['No quiere agencia', 'Ya con otra agencia', 'Precio irreal', 'Ya vendido o retirado', 'Fuera de zona', 'No contesta'];
+const dir = () => S.yo?.rol === 'direccion';
+
+function toast(t) {
+  document.querySelector('.toast')?.remove();
+  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
+  document.body.append(d); setTimeout(() => d.remove(), 3500);
+}
+
+// ------------------------------------------------------------------ API
+async function api(accion, datos = {}) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { pintarLogin(); throw new Error('sin sesión'); }
+  const r = await fetch(`${SUPA_URL}/functions/v1/app`, {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPA_KEY },
+    body: JSON.stringify({ accion, ...datos }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { S.sinAcceso = d.error; pintarLogin(d.error); throw new Error(d.error); }
+  if (!r.ok || d.error) throw new Error(d.error || `Error ${r.status}`);
+  return d;
+}
+async function hacer(fn, ok) {
+  try { const r = await fn(); if (ok) toast(ok); return r; } catch (e) { toast('⚠️ ' + e.message); throw e; }
+}
+async function subirArchivo(file, extra) {
+  const f = await comprimir(file);
+  const s = await api('subir', { nombre: f.name, ...extra });
+  const r = await fetch(s.url, { method: 'PUT', headers: { 'content-type': f.type || 'application/octet-stream', 'x-upsert': 'true' }, body: f });
+  if (!r.ok) throw new Error('No se ha podido subir el archivo');
+  return s.ruta;
+}
+async function comprimir(file) {
+  if (!file.type.startsWith('image/') || file.size < 900_000) return file;
+  try {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (_) { return file; }
+}
+
+// ------------------------------------------------------------------ acceso
+function pintarLogin(msg = '') {
+  $root.innerHTML = `<div class="login">
+    <p class="marca">Creando<span>un sueldo</span></p>
+    <p class="muted">La app del equipo: tus pisos, la postventa, captación y clientes.</p>
+    ${msg ? `<div class="card" role="alert" style="border-color:#F5D3D4;background:#FFF7F7">${esc(msg)}</div>` : ''}
+    <form id="f-login" class="card">
+      <label for="em" style="margin-top:0">Email</label><input id="em" type="email" autocomplete="email" required>
+      <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+      <button class="btn rojo full" style="margin-top:14px" type="submit">Entrar</button>
+      <button class="btn linea full" style="margin-top:8px" type="button" id="b-enlace">Mándame un enlace para entrar</button>
+      <p class="muted small" style="margin:10px 0 0">Sin contraseña: te llega un email con un enlace y entras con un toque. Sirve también si la has olvidado.</p>
+    </form></div>`;
+  const em = document.getElementById('em');
+  document.getElementById('f-login').onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('pw').value;
+    if (!pw) return enlace();
+    const { error } = await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw });
+    if (error) return pintarLogin('Email o contraseña incorrectos. Prueba con «Mándame un enlace».');
+    arrancar();
+  };
+  const enlace = async () => {
+    if (!em.value.trim()) { em.focus(); return; }
+    const { error } = await sb.auth.signInWithOtp({ email: em.value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/equipo/' } });
+    pintarLogin(error ? 'Ese email no está dado de alta. Pídeselo a David.' : `Te he mandado un enlace a ${em.value.trim()}. Ábrelo en este móvil.`);
+  };
+  document.getElementById('b-enlace').onclick = enlace;
+}
+
+// ------------------------------------------------------------------ marco
+const TABS = { hoy: 'Hoy', captacion: 'Captación', pisos: 'Pisos', clientes: 'Clientes', mas: 'Más' };
+const ruta = () => (location.hash || '#hoy').slice(1);
+function marco(cuerpo, tab) {
+  const n = { hoy: (S.hoy?.pasos?.length || 0) + (S.hoy?.clientes?.length || 0), captacion: S.hoy?.revision || 0 };
+  $root.innerHTML = `<header class="top"><svg aria-hidden="true"><use href="#logo"/></svg><h1>Creando <span>un sueldo</span></h1>
+      <button id="b-rec" aria-label="Actualizar">Actualizar</button></header>
+    <main id="main">${cuerpo}</main>
+    <nav class="tabs" aria-label="Secciones">${Object.entries(TABS).map(([k, t]) => `<a href="#${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#i-${k}"/></svg>${t}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</a>`).join('')}</nav>`;
+  document.getElementById('b-rec').onclick = () => { S.hoy = S.pisos = S.caps = S.clientes = null; S.piso = {}; pintar(); };
+}
+const cargando = '<p class="muted">Cargando…</p>';
+
+async function pintar() {
+  const r = ruta();
+  try {
+    if (r.startsWith('piso/')) return await vistaPiso(r.slice(5));
+    if (r === 'captacion') return await vistaCaptacion();
+    if (r === 'pasar') return vistaPasar();
+    if (r === 'pisos') return await vistaPisos();
+    if (r === 'clientes') return await vistaClientes();
+    if (r === 'mas') return vistaMas();
+    return await vistaHoy();
+  } catch (e) {
+    if (e.message !== 'sin sesión' && !S.sinAcceso) marco(`<div class="vacio">No he podido cargar esto: ${esc(e.message)}<br><button class="btn mini" onclick="location.reload()" style="margin-top:10px">Reintentar</button></div>`, r.split('/')[0]);
+  }
+}
+
+// ------------------------------------------------------------------ HOY
+function filaCliente(c) {
+  const t = tel(c.telefono);
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="muted small">${esc(cuando(c.fecha))}</span></div>
+    <div class="small muted">${c.piso ? `🏠 ${c.piso.id ? `<a href="#piso/${esc(c.piso.id)}">${esc(c.piso.etiqueta)}</a>` : esc(c.piso.etiqueta)} · ` : ''}${esc(c.origen || '')}${c.tipo === 'correo' ? ' · correo a info@' : ''}</div>
+    ${c.mensaje ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(c.mensaje)}</p>` : ''}
+    ${c.falta ? `<p class="small" style="margin:8px 0 0;color:var(--rojo-o)">Falta: ${esc(c.falta)}</p>` : ''}
+    ${c.nota ? `<p class="small muted" style="margin:6px 0 0">📝 ${esc(c.nota)}</p>` : ''}
+    <div class="botones">
+      ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+      ${c.email ? `<a class="btn linea mini" href="mailto:${esc(c.email)}">Email</a>` : ''}
+      ${c.estado === 'nuevo' && c.tipo !== 'correo' ? `<button class="btn mini" data-atendido="${esc(c.tipo)}:${esc(c.id)}">Atendido</button>` : ''}
+      ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<span class="small muted" style="align-self:center">La respuesta se aprueba en Telegram (Marketing)</span>` : ''}
+    </div></div>`;
+}
+function enlazarClientes() {
+  document.querySelectorAll('[data-atendido]').forEach((b) => b.onclick = async () => {
+    const [tipo, id] = b.dataset.atendido.split(':');
+    const nota = prompt('¿Qué ha pasado? (opcional: «le interesa, visita el martes», «no contesta»…)') ?? '';
+    await hacer(() => api('cliente', { tipo, id: Number(id), estado: 'atendido', nota: nota || undefined }), 'Apuntado');
+    S.hoy = S.clientes = null; pintar();
+  });
+}
+async function vistaHoy() {
+  if (!S.hoy) { marco(cargando, 'hoy'); S.hoy = await api('hoy'); S.yo = S.hoy.yo; }
+  const h = S.hoy;
+  const partes = [];
+  partes.push(`<h2>Hola, ${esc(h.yo.nombre.split(' ')[0])}</h2>`);
+  if (dir() && (h.revision || h.validar.length)) partes.push(`<div class="card" style="background:var(--tinta);color:#fff;border:0">
+      <b>Te toca decidir</b><div class="botones">
+      ${h.revision ? `<a class="btn rojo" href="#captacion" data-f="revision">${h.revision} pisos de captación por revisar</a>` : ''}
+      ${h.validar.length ? `<a class="btn linea" href="#pisos">${h.validar.length} pisos por validar</a>` : ''}</div></div>`);
+  partes.push(`<h3>Postventa: lo siguiente en cada piso${h.pasos.length ? `<span class="n">${h.pasos.length}</span>` : ''}</h3>`);
+  partes.push(h.pasos.length ? h.pasos.map((p) => `<a class="fila" href="#piso/${esc(p.id)}"><div class="txt"><b>${esc(p.paso.t)}</b><small>${esc(p.etiqueta)}${p.comprador ? ' · ' + esc(p.comprador) : ''}${dir() && p.lleva ? ' · lo lleva ' + esc(p.lleva) : ''}</small></div><span class="chev">›</span></a>`).join('') : '<div class="vacio">Ninguna postventa pendiente.</div>');
+  partes.push(`<h3>Clientes por atender${h.clientes.length ? `<span class="n">${h.clientes.length}</span>` : ''}</h3>`);
+  partes.push(h.clientes.length ? h.clientes.map(filaCliente).join('') : '<div class="vacio">Nadie esperando. 👌</div>');
+  if (h.mias.length) partes.push(`<h3>Captación que estás llamando</h3>` + h.mias.map((o) => `<a class="fila" href="#captacion"><span class="nota ${claseNota(o.nota)}">${o.nota != null ? String(o.nota).replace(".", ",") : "—"}</span><div class="txt"><b>${esc(o.ciudad || o.titulo || 'OP-' + o.id)}</b><small>${eur(o.precio)} · OP-${o.id}</small></div><span class="chev">›</span></a>`).join(''));
+  if (h.notarias.length) partes.push(`<h3>Próximas notarías</h3>` + h.notarias.map((n) => `<a class="fila" href="#piso/${esc(n.id)}"><div class="txt"><b>${esc(cuando(n.fecha))}</b><small>${esc(n.etiqueta)}</small></div><span class="chev">›</span></a>`).join(''));
+  partes.push(`<h3>Captación</h3><a class="fila" href="#captacion"><div class="txt"><b>${h.disponibles} pisos libres para llamar</b><small>Coge uno o pásaselo a Javier</small></div><span class="chev">›</span></a>
+    <a class="btn rojo full" href="#pasar" style="margin-top:4px">+ Pasar un piso (enlace o captura)</a>`);
+  marco(partes.join(''), 'hoy');
+  enlazarClientes();
+  document.querySelector('[data-f=revision]')?.addEventListener('click', () => { S.fCap = 'revision'; });
+}
+
+// ------------------------------------------------------------------ CAPTACIÓN
+const claseNota = (n) => n == null ? '' : n >= 7 ? 'v' : n >= 5 ? 'a' : 'r';
+function tarjetaOp(o) {
+  const det = [o.m2 ? o.m2 + ' m²' : null, o.habitaciones ? o.habitaciones + ' hab.' : null, o.planta, o.ascensor === false ? 'sin ascensor' : o.ascensor ? 'con ascensor' : null].filter(Boolean).join(' · ');
+  const jav = o.javier?.historial?.length ? `<div class="jav"><b>Javier</b>${o.javier.historial.slice(-4).map((l) => `<div>${esc(l)}</div>`).join('')}${o.javier.resumen ? `<div class="muted"><i>${esc(o.javier.resumen)}</i></div>` : ''}</div>` : '';
+  let botones = '';
+  if (o.estado === 'revision') botones = `<button class="btn verde" data-op="aprobar:${o.id}">Pasar a comerciales</button><button class="btn linea" data-op="rechazar:${o.id}">Descartar</button>`;
+  else if (o.estado === 'disponible') botones = `<button class="btn" data-op="claim:${o.id}">La llamo yo</button><button class="btn linea" data-jav="${o.id}">Que llame Javier</button><button class="btn linea" data-op="descartar:${o.id}">Descartar</button>`;
+  else if (o.estado === 'asignada') botones = (o.mia || dir()) ? `<button class="btn verde" data-op="captado:${o.id}">¡Captado!</button><button class="btn linea" data-jav="${o.id}">Que llame Javier</button><button class="btn linea" data-op="descartar:${o.id}">Descartar</button><button class="btn linea" data-op="soltar:${o.id}">Soltar</button>` : `<span class="small muted">La está llamando ${esc(o.asignado)}</span>`;
+  return `<div class="card">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <span class="nota ${claseNota(o.nota)}" title="Nota del análisis">${o.nota != null ? String(o.nota).replace(".", ",") : "—"}</span>
+      <div style="flex:1;min-width:0"><b>${esc(o.ciudad || o.titulo || 'Sin datos')}</b> <span class="muted small">OP-${o.id}</span>
+        <div class="small">${eur(o.precio)}${det ? ' · ' + esc(det) : ''}</div>
+        ${o.alquiler ? `<div class="small muted">Alquiler ${esc(o.alquiler)} €/mes · ${pct(o.bruta)} bruta${o.reforma ? ' · reforma ~' + eur(o.reforma) : ''}</div>` : o.analisis_estado !== 'ok' ? '<div class="small" style="color:var(--rojo-o)">Sin análisis: falta la captura del anuncio</div>' : ''}
+      </div></div>
+    ${(o.pros.length || o.contras.length) ? `<ul class="pros">${o.pros.map((p) => `<li>${esc(p)}</li>`).join('')}${o.contras.map((p) => `<li class="c">${esc(p)}</li>`).join('')}</ul>` : ''}
+    ${o.estado === 'captado' ? `<p class="small" style="margin:8px 0 0">✅ Captado por ${esc(o.asignado || '—')}</p>` : ''}
+    ${jav}
+    <div class="botones"><a class="btn linea mini" href="${esc(o.url)}" target="_blank" rel="noopener">Ver anuncio</a>${o.analisis_estado !== 'ok' && o.estado !== 'captado' ? `<button class="btn linea mini" data-cap="${o.id}">Añadir captura</button>` : ''}</div>
+    ${botones ? `<div class="botones">${botones}</div>` : ''}</div>`;
+}
+async function vistaCaptacion() {
+  if (!S.caps) { marco(cargando, 'captacion'); S.caps = await api('captacion'); }
+  const f = S.fCap;
+  const grupos = { libres: (o) => o.estado === 'disponible', mias: (o) => o.estado === 'asignada' && (o.mia || dir()), revision: (o) => o.estado === 'revision', captados: (o) => o.estado === 'captado' };
+  const lista = S.caps.filter(grupos[f] || grupos.libres).sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1));
+  const cuenta = (k) => S.caps.filter(grupos[k]).length;
+  marco(`<h2>Captación</h2>
+    <a class="btn rojo full" href="#pasar" style="margin-bottom:12px">+ Pasar un piso (enlace o captura)</a>
+    <div class="seg" role="group" aria-label="Filtro">
+      <button data-f="libres" aria-pressed="${f === 'libres'}">Libres (${cuenta('libres')})</button>
+      <button data-f="mias" aria-pressed="${f === 'mias'}">${dir() ? 'Llamándose' : 'Mías'} (${cuenta('mias')})</button>
+      ${dir() ? `<button data-f="revision" aria-pressed="${f === 'revision'}">Por revisar (${cuenta('revision')})</button>` : ''}
+      <button data-f="captados" aria-pressed="${f === 'captados'}">Captados</button></div>
+    ${lista.length ? lista.map(tarjetaOp).join('') : '<div class="vacio">Nada aquí ahora mismo.</div>'}`, 'captacion');
+  document.querySelectorAll('.seg [data-f]').forEach((b) => b.onclick = () => { S.fCap = b.dataset.f; vistaCaptacion(); });
+  document.querySelectorAll('[data-op]').forEach((b) => b.onclick = async () => {
+    const [que, id] = b.dataset.op.split(':');
+    let motivo;
+    if (que === 'descartar') { motivo = await elegir('¿Por qué se descarta?', MOTIVOS, true); if (!motivo) return; }
+    b.disabled = true;
+    const msg = { claim: 'Es tuya. Cuando hables, marca el resultado aquí.', captado: '¡Bien! Avisado a dirección.', descartar: 'Descartada', soltar: 'Soltada', aprobar: 'Pasada a comerciales', rechazar: 'Descartada' }[que];
+    try { await hacer(() => api('op', { que, op_id: Number(id), motivo }), msg); } catch (_) { b.disabled = false; return; }
+    S.caps = null; S.hoy = null; vistaCaptacion();
+  });
+  document.querySelectorAll('[data-jav]').forEach((b) => b.onclick = async () => {
+    const t = prompt('Teléfono del anunciante para Javier (9 cifras):');
+    if (!t) return;
+    const agencia = confirm('¿Es una inmobiliaria? (Aceptar = sí, Cancelar = particular)');
+    const r = await hacer(() => api('javier', { op_id: Number(b.dataset.jav), telefono: t, agencia }));
+    toast(r.programada ? 'Fuera de horario: Javier llama en cuanto abra (lo verás en la tarjeta).' : 'Javier está llamando. El resultado sale en la tarjeta.');
+    S.caps = null; setTimeout(vistaCaptacion, 1500);
+  });
+  document.querySelectorAll('[data-cap]').forEach((b) => b.onclick = () => pedirCapturas(async (rutas) => {
+    await hacer(() => api('op', { que: 'analizar', op_id: Number(b.dataset.cap), capturas: rutas }), 'Analizado');
+    S.caps = null; vistaCaptacion();
+  }));
+}
+function pedirCapturas(cb) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = async () => {
+    if (!inp.files.length) return;
+    toast('Subiendo y analizando… (unos 30 s)');
+    const rutas = [];
+    for (const f of [...inp.files].slice(0, 4)) rutas.push(await subirArchivo(f, { para: 'captura' }));
+    await cb(rutas);
+  };
+  inp.click();
+}
+function vistaPasar() {
+  marco(`<p><a href="#captacion">← Captación</a></p><h2>Pasar un piso</h2>
+    <form id="f-pasar" class="card">
+      <label for="url" style="margin-top:0">Enlace del anuncio</label><input id="url" type="url" inputmode="url" placeholder="https://www.idealista.com/inmueble/…" required>
+      <label for="cap">Capturas del anuncio <span class="muted small">(precio, metros, planta y fotos: con esto sale el análisis)</span></label>
+      <input id="cap" type="file" accept="image/*" multiple>
+      <label for="notas">Notas <span class="muted small">(opcional)</span></label><textarea id="notas" placeholder="Lo que sepas: teléfono, si es particular, si aceptan agencia…"></textarea>
+      <button class="btn rojo full" style="margin-top:14px" type="submit">Analizar y publicar</button>
+      <p class="muted small" style="margin:10px 0 0">Sale en el grupo de comerciales como siempre y aquí en Captación. Con capturas tarda unos 30 segundos.</p>
+    </form>`, 'captacion');
+  document.getElementById('f-pasar').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Analizando…';
+    try {
+      const rutas = [];
+      for (const f of [...document.getElementById('cap').files].slice(0, 4)) rutas.push(await subirArchivo(f, { para: 'captura' }));
+      const r = await api('op', { que: 'nueva', url: document.getElementById('url').value.trim(), notas: document.getElementById('notas').value.trim(), capturas: rutas });
+      if (r.duplicada) toast(`Ya estaba: OP-${r.duplicada.id} (${r.duplicada.estado}${r.duplicada.asignado_nombre ? ' · ' + r.duplicada.asignado_nombre : ''})`);
+      else toast(r.op ? `Publicada como OP-${r.op.id}${r.op.nota != null ? ' · nota ' + r.op.nota : ''}` : 'Publicada');
+      S.caps = null; S.hoy = null; location.hash = '#captacion';
+    } catch (err) { toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Analizar y publicar'; }
+  };
+}
+
+// ------------------------------------------------------------------ PISOS
+function filaPiso(p) {
+  const pv = p.postventa;
+  return `<a class="fila" href="#piso/${esc(p.id)}">${p.foto ? `<img class="thumb" src="${esc(p.foto)}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
+    <div class="txt"><b>${esc(p.etiqueta)}</b>
+      <small>${eur(p.precio)}${p.alquiler ? ' · ' + eur(p.alquiler) + '/mes' : ''}${p.comprador ? ' · ' + esc(p.comprador) : ''}${p.lleva && dir() ? ' · ' + esc(p.lleva) : ''}</small>
+      ${pv && !pv.cerrado ? `<small style="color:var(--tinta)">${pv.siguiente ? 'Siguiente: ' + esc(pv.siguiente.t) : 'Postventa al día'}</small><div class="progreso"><i style="width:${Math.round(100 * pv.hechos / pv.total)}%"></i></div>` : ''}
+    </div><span class="chip ${esc(p.status)}">${esc(ESTADO[p.status] || p.status)}</span></a>`;
+}
+async function vistaPisos() {
+  if (!S.pisos) { marco(cargando, 'pisos'); S.pisos = await api('pisos', { todos: true }); }
+  const f = S.fPisos;
+  const lista = S.pisos.filter((p) => f === 'todos' || p.mio || (dir() && f !== 'mios'));
+  const porEstado = ORDEN.map((st) => [st, lista.filter((p) => p.status === st)]).filter(([, l]) => l.length);
+  marco(`<h2>Pisos</h2>
+    <div class="seg" role="group" aria-label="Filtro"><button data-f="mios" aria-pressed="${f === 'mios'}">Los míos</button><button data-f="todos" aria-pressed="${f === 'todos'}">Todos</button></div>
+    ${porEstado.length ? porEstado.map(([st, l]) => `<h3>${esc(ESTADO[st])} · ${l.length}</h3>${l.map(filaPiso).join('')}`).join('') : '<div class="vacio">No llevas ningún piso ahora mismo. En «Todos» están los del equipo.</div>'}`, 'pisos');
+  document.querySelectorAll('.seg [data-f]').forEach((b) => b.onclick = () => { S.fPisos = b.dataset.f; vistaPisos(); });
+}
+
+function valor(v) { return v == null || v === '' ? '—' : v; }
+async function vistaPiso(id) {
+  if (!S.piso[id]) { marco(cargando, 'pisos'); S.piso[id] = await api('piso', { id }); }
+  const d = S.piso[id], a = d.activo, e = d.expediente, cat = d.catalogo;
+  const est = (k) => e?.pasos?.[k]?.estado ?? 'pendiente';
+  const superado = (k) => est(k) !== 'pendiente' || (cat.implica[k] ?? []).some((x) => est(x) === 'hecho');
+  const foto = Array.isArray(a.fotos) && a.fotos.length ? (typeof a.fotos[0] === 'string' ? a.fotos[0] : a.fotos[0].url) : null;
+  const enVenta = ['reservado', 'arras', 'notaria', 'puesta_a_punto', 'busqueda_inquilino', 'alquilado'].includes(a.status);
+  const docsDe = (k) => d.documentos.filter((x) => x.tipo === `postventa_${k}`);
+
+  const pasos = enVenta || e ? `<h3>Postventa${e?.postventa_nombre ? ' · la lleva ' + esc(e.postventa_nombre) : ''}</h3><div class="card"><ol class="pasos">${cat.pasos.map((p) => {
+    const st = superado(p.k) ? (est(p.k) === 'no_aplica' ? 'no_aplica' : 'hecho') : 'pendiente';
+    const actual = d.siguiente?.k === p.k;
+    const info = e?.pasos?.[p.k];
+    const docs = docsDe(p.k);
+    return `<li class="paso ${st} ${actual ? 'actual' : ''}"><b>${esc(p.t)}${p.opcional ? ' <span class="muted small">(si hace falta)</span>' : ''}</b>
+      <div class="det">${st === 'hecho' && info?.fecha ? `Hecho ${esc(cuando(info.fecha))}${info.por ? ' · ' + esc(info.por) : ''}${info.nota ? ' · ' + esc(info.nota) : ''}` : st === 'no_aplica' ? 'No hace falta' : esc(p.ayuda)}</div>
+      ${docs.map((x) => `<div class="det">📎 <a href="${esc(x.url || '#')}" target="_blank" rel="noopener">${esc(x.nombre || 'Documento')}</a></div>`).join('')}
+      ${actual ? `<div class="caja"><div class="small">${esc(cat.guia[p.k] || '')}</div>
+        <div class="botones"><button class="btn verde mini" data-paso="${p.k}:hecho">Hecho</button>${p.doc ? `<button class="btn mini" data-doc="${p.k}">Subir documento</button>` : ''}<button class="btn linea mini" data-paso="${p.k}:no_aplica">No hace falta</button></div></div>`
+        : st === 'pendiente' ? `<details class="det"><summary class="small">Ya está hecho</summary><div class="botones"><button class="btn linea mini" data-paso="${p.k}:hecho">Marcar hecho</button>${p.doc ? `<button class="btn linea mini" data-doc="${p.k}">Subir documento</button>` : ''}${p.opcional ? `<button class="btn linea mini" data-paso="${p.k}:no_aplica">No hace falta</button>` : ''}</div></details>`
+        : ''}</li>`;
+  }).join('')}</ol>
+  ${e ? '' : '<p class="small muted">Aún no tiene expediente: se abre al marcar el primer paso.</p>'}
+  <button class="btn linea mini" id="b-roles">Cambiar quién lo lleva</button></div>` : '';
+
+  const editar = (campos) => campos.map(([k, t, tipo]) => `<label for="c-${k}">${esc(t)}</label><input id="c-${k}" name="${k}" type="${tipo || 'text'}" value="${esc(a[k] ?? '')}">`).join('');
+  const resumenOp = [a.comprador_nombre, a.fecha_notaria ? 'notaría ' + cuando(a.fecha_notaria) : null, a.importe_arras ? 'arras ' + eur(a.importe_arras) : null].filter(Boolean).join(' · ');
+  const datosOp = enVenta ? `<h3>Comprador y operación</h3><details class="card"><summary>${esc(resumenOp || 'Añadir datos del comprador y la operación')}</summary><form id="f-datos">
+      ${editar([['comprador_nombre', 'Comprador'], ['comprador_telefono', 'Teléfono', 'tel'], ['comprador_email', 'Email', 'email'], ['comprador_dni', 'DNI/NIE'], ['comprador_domicilio', 'Domicilio'],
+        ['importe_arras', 'Importe de arras (€)', 'number'], ['fecha_arras', 'Fecha de arras', 'date'], ['notario', 'Notaría'], ['fecha_notaria', 'Fecha de notaría', 'date'], ['metodo_pago_resto', 'Cómo paga el resto (contado, hipoteca…)'],
+        ['alquiler_final', 'Alquiler conseguido (€/mes)', 'number'], ['fecha_inicio_alquiler', 'Entrada del inquilino', 'date'], ['inquilino_nombre', 'Inquilino'], ['inquilino_tel', 'Teléfono del inquilino', 'tel']])}
+      <button class="btn full" style="margin-top:14px" type="submit">Guardar</button></form></details>` : '';
+
+  const acciones = [];
+  if (a.status === 'disponible') acciones.push(`<button class="btn rojo" data-est="reservado">Reservar (lo he vendido)</button>`);
+  if (a.status === 'pte_validacion' && dir()) acciones.push(`<button class="btn verde" data-est="disponible">Validar y publicar</button>`);
+  if (['reservado', 'arras', 'notaria', 'pte_validacion', 'disponible'].includes(a.status)) acciones.push(`<button class="btn linea" data-est="descartado">${a.status === 'disponible' || a.status === 'pte_validacion' ? 'Descartar piso' : 'Cancelar operación'}</button>`);
+
+  marco(`<p><a href="#pisos">← Pisos</a></p>
+    ${foto ? `<img class="hero" src="${esc(foto)}" alt="">` : ''}
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2 style="margin:0">${esc([a.ciudad, a.zona].filter(Boolean).join(' · '))}</h2><span class="chip ${esc(a.status)}">${esc(ESTADO[a.status] || a.status)}</span></div>
+    <p class="muted small" style="margin:4px 0 10px">${esc(a.id)} · ${esc(a.direccion || a.titulo || '')}</p>
+    <div class="card"><dl class="kv">
+      <dt>Precio</dt><dd>${eur(a.precio)} + ${eur(a.honorarios)} honorarios</dd>
+      <dt>Alquiler</dt><dd>${eur(a.alquiler_final || a.alquiler_estimado)}/mes · ${pct(a.rentabilidad_bruta)} bruta</dd>
+      <dt>Piso</dt><dd>${valor(a.m2)} m² · ${valor(a.habitaciones)} hab. · planta ${esc(valor(a.planta))}${a.ascensor ? ' · ascensor ' + esc(a.ascensor) : ''}</dd>
+      <dt>Gastos</dt><dd>Comunidad ${eur(a.gastos_comunidad)}/mes · IBI ${eur(a.ibi)}/año</dd>
+      <dt>Comercial</dt><dd>${esc(valor(a.comercial || a.responsable_nombre))}</dd>
+    </dl>
+    <div class="botones"><a class="btn linea mini" href="/activo/${esc(a.id)}" target="_blank" rel="noopener">Ficha web</a>${a.pdf_url ? `<a class="btn linea mini" href="${esc(a.pdf_url)}" target="_blank" rel="noopener">Dossier PDF</a>` : ''}
+      <button class="btn linea mini" id="b-compartir">Compartir</button></div>
+    ${acciones.length ? `<div class="botones">${acciones.join('')}</div>` : ''}</div>
+    ${pasos}${datosOp}
+    ${d.interesados.length ? `<h3>Interesados en este piso · ${d.interesados.length}</h3>${d.interesados.map((i) => filaCliente({ ...i, tipo: 'interesado', fecha: i.created_at, origen: i.fuente })).join('')}` : ''}
+    ${d.documentos.length ? `<h3>Documentos</h3><div class="card">${d.documentos.map((x) => `<div class="small" style="padding:4px 0">📎 <a href="${esc(x.url || '#')}" target="_blank" rel="noopener">${esc(x.nombre)}</a> <span class="muted">${esc(x.fecha || '')}</span></div>`).join('')}</div>` : ''}
+    ${d.chat.length ? `<h3>Conversación con el bot de postventa</h3><div class="card chat">${d.chat.map((m) => `<p class="${m.rol === 'bot' ? 'bot' : ''}">${esc(m.texto).slice(0, 600)}</p>`).join('')}</div>` : ''}
+    ${d.historial.length ? `<details class="card"><summary>Historial del piso</summary>${d.historial.map((x) => `<div class="small" style="padding:3px 0">${esc(cuando(x.created_at))} · ${esc(ESTADO[x.estado_anterior] || x.estado_anterior || '—')} → <b>${esc(ESTADO[x.estado_nuevo] || x.estado_nuevo)}</b> · ${esc(x.usuario || '')}</div>`).join('')}</details>` : ''}`, 'pisos');
+
+  const recargar = () => { delete S.piso[id]; S.pisos = null; S.hoy = null; vistaPiso(id); };
+  document.querySelectorAll('[data-paso]').forEach((b) => b.onclick = async () => {
+    const [k, estado] = b.dataset.paso.split(':');
+    const nota = estado === 'hecho' ? (prompt('¿Algo que apuntar? (opcional: fecha, importe, notaría…)') ?? null) : null;
+    if (nota === null && estado === 'hecho') return;
+    b.disabled = true;
+    try { await hacer(() => api('paso', { id, k, estado, nota: nota || undefined }), estado === 'hecho' ? 'Hecho ✅' : 'Apuntado'); recargar(); } catch (_) { b.disabled = false; }
+  });
+  document.querySelectorAll('[data-doc]').forEach((b) => b.onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,image/*';
+    inp.onchange = async () => {
+      if (!inp.files[0]) return;
+      b.disabled = true; toast('Subiendo…');
+      try {
+        const ruta = await subirArchivo(inp.files[0], { id, k: b.dataset.doc });
+        await hacer(() => api('doc', { id, k: b.dataset.doc, ruta }), 'Documento guardado y paso hecho ✅');
+        recargar();
+      } catch (_) { b.disabled = false; }
+    };
+    inp.click();
+  });
+  document.querySelectorAll('[data-est]').forEach((b) => b.onclick = async () => {
+    const ahora = b.dataset.est;
+    let motivo;
+    if (ahora === 'descartado') { motivo = prompt('¿Por qué se cae o se descarta? (lo verá dirección)'); if (motivo === null) return; }
+    else if (!confirm(ahora === 'reservado' ? '¿Lo marcas como reservado? Se abre la postventa a tu nombre.' : '¿Seguro?')) return;
+    await hacer(() => api('estado', { id, ahora, motivo }), 'Hecho');
+    recargar();
+  });
+  document.getElementById('f-datos')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const campos = {};
+    new FormData(ev.target).forEach((v, k) => { if (String(v) !== String(a[k] ?? '')) campos[k] = v; });
+    if (!Object.keys(campos).length) return toast('No has cambiado nada');
+    await hacer(() => api('datos', { id, campos }), 'Guardado');
+    recargar();
+  });
+  document.getElementById('b-roles')?.addEventListener('click', async () => {
+    const equipo = S.hoy?.equipo || (await api('hoy')).equipo;
+    const quien = await elegir('¿Quién lleva la postventa?', equipo);
+    if (!quien) return;
+    await hacer(() => api('roles', { id, postventa: quien }), 'Cambiado');
+    recargar();
+  });
+  document.getElementById('b-compartir').onclick = async () => {
+    const url = `${location.origin}/activo/${a.id}`;
+    if (navigator.share) navigator.share({ title: a.titulo || 'Piso', url }).catch(() => {});
+    else { await navigator.clipboard.writeText(url); toast('Enlace copiado'); }
+  };
+}
+
+// ------------------------------------------------------------------ CLIENTES
+async function vistaClientes() {
+  if (!S.clientes) { marco(cargando, 'clientes'); S.clientes = await api('clientes'); }
+  const f = S.fCli;
+  const lista = S.clientes.filter((c) => f === 'todos' || c.estado === 'nuevo');
+  marco(`<h2>Clientes</h2>
+    <div class="seg" role="group" aria-label="Filtro"><button data-f="nuevos" aria-pressed="${f === 'nuevos'}">Por atender (${S.clientes.filter((c) => c.estado === 'nuevo').length})</button><button data-f="todos" aria-pressed="${f === 'todos'}">Todos</button></div>
+    ${lista.length ? lista.map(filaCliente).join('') : '<div class="vacio">Nadie esperando. 👌</div>'}
+    <p class="muted small">Aquí llegan los interesados de los anuncios y la web, los correos a info@ y los contactos de Instagram y TikTok.</p>`, 'clientes');
+  document.querySelectorAll('.seg [data-f]').forEach((b) => b.onclick = () => { S.fCli = b.dataset.f; vistaClientes(); });
+  enlazarClientes();
+}
+
+// ------------------------------------------------------------------ MÁS
+function vistaMas() {
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  marco(`<h2>Más</h2>
+    <div class="card"><b>${esc(S.yo?.nombre || '')}</b><div class="muted small">${S.yo?.rol === 'direccion' ? 'Dirección' : 'Comercial'}</div>
+      <button class="btn linea mini" id="b-salir" style="margin-top:10px">Cerrar sesión</button></div>
+    ${instalada ? '' : `<div class="card"><b>Tenla como una app en el móvil</b><p class="small muted" style="margin:6px 0 0">${esIOS ? 'En Safari: botón Compartir → «Añadir a pantalla de inicio».' : 'En Chrome: menú ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p></div>`}
+    <div class="card"><b>Telegram sigue funcionando</b><p class="small muted" style="margin:6px 0 0">Todo lo que hagas aquí sale también en los grupos y en el bot, y al revés: es lo mismo por dentro.</p></div>
+    ${dir() ? `<div class="card"><b>Dirección</b><p class="small muted" style="margin:6px 0 0">Marketing (aprobar vídeos y anuncios), administración y la vista del equipo llegan en la siguiente versión. Mientras tanto siguen en Telegram.</p></div>` : ''}`, 'mas');
+  document.getElementById('b-salir').onclick = async () => { await sb.auth.signOut(); location.hash = ''; pintarLogin(); };
+}
+
+// ------------------------------------------------------------------ hoja para elegir
+function elegir(titulo, opciones, libre = false) {
+  return new Promise((res) => {
+    const h = document.createElement('div'); h.className = 'hoja';
+    h.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h4>${esc(titulo)}</h4>
+      ${opciones.map((o, i) => `<button class="btn linea full" style="margin-bottom:8px" data-i="${i}">${esc(o)}</button>`).join('')}
+      ${libre ? `<input id="h-otro" placeholder="Otro motivo…" style="margin-top:4px"><button class="btn full" style="margin-top:8px" id="h-ok">Usar este motivo</button>` : ''}
+      <button class="btn linea full" style="margin-top:8px" id="h-no">Cancelar</button></div>`;
+    const cerrar = (v) => { h.remove(); res(v); };
+    h.addEventListener('click', (e) => { if (e.target === h) cerrar(null); });
+    h.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => cerrar(opciones[Number(b.dataset.i)]));
+    h.querySelector('#h-no').onclick = () => cerrar(null);
+    h.querySelector('#h-ok')?.addEventListener('click', () => { const v = h.querySelector('#h-otro').value.trim(); if (v) cerrar(v); });
+    document.body.append(h);
+    h.querySelector('button').focus();
+  });
+}
+
+// ------------------------------------------------------------------ arranque
+async function arrancar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return pintarLogin();
+  S.sinAcceso = null;
+  pintar();
+}
+addEventListener('hashchange', () => { scrollTo(0, 0); pintar(); });
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !S.yo) arrancar(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/equipo/sw.js').catch(() => {});
+arrancar();

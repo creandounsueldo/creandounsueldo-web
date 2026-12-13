@@ -1,0 +1,15 @@
+{
+  "name": "CUS Equipo",
+  "short_name": "CUS Equipo",
+  "description": "La app del equipo de CreandoUnSueldo: tus pisos, la postventa, captación y clientes.",
+  "lang": "es",
+  "start_url": "/equipo/",
+  "scope": "/equipo/",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318",
+  "icons": [
+    { "src": "/equipo/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/equipo/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
