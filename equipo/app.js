@@ -100,15 +100,16 @@ function pintarLogin(msg = '') {
 }
 
 // ------------------------------------------------------------------ marco
-const TABS = { hoy: 'Hoy', captacion: 'Captación', pisos: 'Pisos', clientes: 'Clientes', mas: 'Más' };
+const TABS_BASE = { hoy: 'Hoy', captacion: 'Captación', pisos: 'Pisos', clientes: 'Clientes', mas: 'Más' };
+const tabs = () => dir() ? { hoy: 'Hoy', captacion: 'Captación', pisos: 'Pisos', clientes: 'Clientes', marketing: 'Marketing', mas: 'Más' } : TABS_BASE;
 const ruta = () => (location.hash || '#hoy').slice(1);
 function marco(cuerpo, tab) {
-  const n = { hoy: (S.hoy?.pasos?.length || 0) + (S.hoy?.clientes?.length || 0), captacion: S.hoy?.revision || 0 };
+  const n = { hoy: (S.hoy?.pasos?.length || 0) + (S.hoy?.clientes?.length || 0), captacion: S.hoy?.revision || 0, marketing: S.mk?.items?.length || 0 };
   $root.innerHTML = `<header class="top"><svg aria-hidden="true"><use href="#logo"/></svg><h1>Creando <span>un sueldo</span></h1>
       <button id="b-rec" aria-label="Actualizar">Actualizar</button></header>
     <main id="main">${cuerpo}</main>
-    <nav class="tabs" aria-label="Secciones">${Object.entries(TABS).map(([k, t]) => `<a href="#${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#i-${k}"/></svg>${t}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</a>`).join('')}</nav>`;
-  document.getElementById('b-rec').onclick = () => { S.hoy = S.pisos = S.caps = S.clientes = null; S.piso = {}; pintar(); };
+    <nav class="tabs" aria-label="Secciones">${Object.entries(tabs()).map(([k, t]) => `<a href="#${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#i-${k}"/></svg>${t}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</a>`).join('')}</nav>`;
+  document.getElementById('b-rec').onclick = () => { S.hoy = S.pisos = S.caps = S.clientes = S.mk = S.alertas = null; S.piso = {}; pintar(); };
 }
 const cargando = '<p class="muted">Cargando…</p>';
 
@@ -121,6 +122,9 @@ async function pintar() {
     if (r === 'pisos') return await vistaPisos();
     if (r === 'clientes') return await vistaClientes();
     if (r === 'mas') return vistaMas();
+    if (r === 'marketing') return await vistaMarketing();
+    if (r === 'alertas') return await vistaAlertas();
+    if (r === 'subir' || r.startsWith('subir/')) return vistaSubir(r.split('/')[1]);
     return await vistaHoy();
   } catch (e) {
     if (e.message !== 'sin sesión' && !S.sinAcceso) marco(`<div class="vacio">No he podido cargar esto: ${esc(e.message)}<br><button class="btn mini" onclick="location.reload()" style="margin-top:10px">Reintentar</button></div>`, r.split('/')[0]);
@@ -167,7 +171,8 @@ async function vistaHoy() {
   if (h.mias.length) partes.push(`<h3>Captación que estás llamando</h3>` + h.mias.map((o) => `<a class="fila" href="#captacion"><span class="nota ${claseNota(o.nota)}">${o.nota != null ? String(o.nota).replace(".", ",") : "—"}</span><div class="txt"><b>${esc(o.ciudad || o.titulo || 'OP-' + o.id)}</b><small>${eur(o.precio)} · OP-${o.id}</small></div><span class="chev">›</span></a>`).join(''));
   if (h.notarias.length) partes.push(`<h3>Próximas notarías</h3>` + h.notarias.map((n) => `<a class="fila" href="#piso/${esc(n.id)}"><div class="txt"><b>${esc(cuando(n.fecha))}</b><small>${esc(n.etiqueta)}</small></div><span class="chev">›</span></a>`).join(''));
   partes.push(`<h3>Captación</h3><a class="fila" href="#captacion"><div class="txt"><b>${h.disponibles} pisos libres para llamar</b><small>Coge uno o pásaselo a Javier</small></div><span class="chev">›</span></a>
-    <a class="btn rojo full" href="#pasar" style="margin-top:4px">+ Pasar un piso (enlace o captura)</a>`);
+    <div class="botones"><a class="btn rojo" href="#pasar">+ Pasar un piso para captar</a><a class="btn" href="#subir">+ Subir un piso captado</a></div>
+    <a class="fila" href="#alertas" style="margin-top:8px"><div class="txt"><b>Alertas de Idealista</b><small>Lo que ha llegado estos días y su nota</small></div><span class="chev">›</span></a>`);
   marco(partes.join(''), 'hoy');
   enlazarClientes();
   document.querySelector('[data-f=revision]')?.addEventListener('click', () => { S.fCap = 'revision'; });
@@ -190,7 +195,7 @@ function tarjetaOp(o) {
         ${o.alquiler ? `<div class="small muted">Alquiler ${esc(o.alquiler)} €/mes · ${pct(o.bruta)} bruta${o.reforma ? ' · reforma ~' + eur(o.reforma) : ''}</div>` : o.analisis_estado !== 'ok' ? '<div class="small" style="color:var(--rojo-o)">Sin análisis: falta la captura del anuncio</div>' : ''}
       </div></div>
     ${(o.pros.length || o.contras.length) ? `<ul class="pros">${o.pros.map((p) => `<li>${esc(p)}</li>`).join('')}${o.contras.map((p) => `<li class="c">${esc(p)}</li>`).join('')}</ul>` : ''}
-    ${o.estado === 'captado' ? `<p class="small" style="margin:8px 0 0">✅ Captado por ${esc(o.asignado || '—')}</p>` : ''}
+    ${o.estado === 'captado' ? `<p class="small" style="margin:8px 0 0">✅ Captado por ${esc(o.asignado || '—')}</p><div class="botones"><a class="btn mini" href="#subir/${o.id}">Subir este piso</a></div>` : ''}
     ${jav}
     <div class="botones"><a class="btn linea mini" href="${esc(o.url)}" target="_blank" rel="noopener">Ver anuncio</a>${o.analisis_estado !== 'ok' && o.estado !== 'captado' ? `<button class="btn linea mini" data-cap="${o.id}">Añadir captura</button>` : ''}</div>
     ${botones ? `<div class="botones">${botones}</div>` : ''}</div>`;
@@ -202,7 +207,7 @@ async function vistaCaptacion() {
   const lista = S.caps.filter(grupos[f] || grupos.libres).sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1));
   const cuenta = (k) => S.caps.filter(grupos[k]).length;
   marco(`<h2>Captación</h2>
-    <a class="btn rojo full" href="#pasar" style="margin-bottom:12px">+ Pasar un piso (enlace o captura)</a>
+    <div class="botones" style="margin:0 0 12px"><a class="btn rojo" href="#pasar">+ Pasar un piso</a><a class="btn linea" href="#alertas">Alertas de Idealista</a></div>
     <div class="seg" role="group" aria-label="Filtro">
       <button data-f="libres" aria-pressed="${f === 'libres'}">Libres (${cuenta('libres')})</button>
       <button data-f="mias" aria-pressed="${f === 'mias'}">${dir() ? 'Llamándose' : 'Mías'} (${cuenta('mias')})</button>
@@ -282,6 +287,7 @@ async function vistaPisos() {
   const lista = S.pisos.filter((p) => f === 'todos' || p.mio || (dir() && f !== 'mios'));
   const porEstado = ORDEN.map((st) => [st, lista.filter((p) => p.status === st)]).filter(([, l]) => l.length);
   marco(`<h2>Pisos</h2>
+    <a class="btn rojo full" href="#subir" style="margin-bottom:12px">+ Subir un piso captado</a>
     <div class="seg" role="group" aria-label="Filtro"><button data-f="mios" aria-pressed="${f === 'mios'}">Los míos</button><button data-f="todos" aria-pressed="${f === 'todos'}">Todos</button></div>
     ${porEstado.length ? porEstado.map(([st, l]) => `<h3>${esc(ESTADO[st])} · ${l.length}</h3>${l.map(filaPiso).join('')}`).join('') : '<div class="vacio">No llevas ningún piso ahora mismo. En «Todos» están los del equipo.</div>'}`, 'pisos');
   document.querySelectorAll('.seg [data-f]').forEach((b) => b.onclick = () => { S.fPisos = b.dataset.f; vistaPisos(); });
@@ -410,6 +416,138 @@ async function vistaClientes() {
   enlazarClientes();
 }
 
+// ------------------------------------------------------------------ ALERTAS DE IDEALISTA
+const EST_AL = { enviado: 'En captación', evaluado: 'No llega a la nota', descartado: 'Descartado', duplicado: 'Repetido', nuevo: 'Sin evaluar', error: 'Error' };
+async function vistaAlertas() {
+  if (!S.alertas) { marco(cargando, 'captacion'); S.alertas = await api('alertas'); }
+  const f = S.fAl || 'todas';
+  const lista = S.alertas.filter((a) => f === 'todas' || (f === 'captacion' ? a.estado === 'enviado' : a.estado !== 'enviado'));
+  marco(`<p><a href="#captacion">← Captación</a></p><h2>Alertas de Idealista</h2>
+    <p class="muted small">Pisos en venta que han llegado por las alertas en los últimos 4 días. Los que llegan a 7 pasan solos a captación; el resto los puedes pasar a mano.</p>
+    <div class="seg" role="group" aria-label="Filtro"><button data-f="todas" aria-pressed="${f === 'todas'}">Todas (${S.alertas.length})</button><button data-f="captacion" aria-pressed="${f === 'captacion'}">En captación</button><button data-f="fuera" aria-pressed="${f === 'fuera'}">Fuera</button></div>
+    ${lista.length ? lista.map((a) => `<div class="card"><div style="display:flex;gap:12px;align-items:flex-start">
+        <span class="nota ${claseNota(a.nota)}">${a.nota != null ? String(a.nota).replace('.', ',') : '—'}</span>
+        <div style="flex:1;min-width:0"><b>${esc(a.municipio || a.titulo || '')}</b>${a.barrio ? ` <span class="muted small">${esc(a.barrio)}</span>` : ''}
+          <div class="small">${eur(a.precio)}${a.precio_anterior ? ` <s class="muted">${eur(a.precio_anterior)}</s>` : ''} · ${a.m2 ? a.m2 + ' m²' : ''}${a.habitaciones ? ' · ' + a.habitaciones + ' hab.' : ''}${a.planta ? ' · ' + esc(a.planta) : ''}</div>
+          <div class="small muted">${esc(cuando(a.vista_primera))} · ${esc(EST_AL[a.estado] || a.estado)}${a.motivo ? ' · ' + esc(a.motivo) : ''}</div></div></div>
+        <div class="botones"><a class="btn linea mini" href="${esc(a.url)}" target="_blank" rel="noopener">Ver anuncio</a>
+        ${a.oportunidad_id ? `<a class="btn linea mini" href="#captacion">OP-${a.oportunidad_id}</a>` : `<button class="btn mini" data-pasar="${a.id}">Pasar a captación</button>`}</div></div>`).join('') : '<div class="vacio">Nada en estos días.</div>'}`, 'captacion');
+  document.querySelectorAll('.seg [data-f]').forEach((b) => b.onclick = () => { S.fAl = b.dataset.f; vistaAlertas(); });
+  document.querySelectorAll('[data-pasar]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { const r = await hacer(() => api('alerta_pasar', { id: Number(b.dataset.pasar) })); toast(r.op_id ? `Pasada como OP-${r.op_id}${dir() ? '' : ': la revisa dirección'}` : (r.ya ? `Ya estaba: OP-${r.ya}` : 'Hecho')); } catch (_) { b.disabled = false; return; }
+    S.alertas = null; S.caps = null; vistaAlertas();
+  });
+}
+
+// ------------------------------------------------------------------ SUBIR UN PISO CAPTADO
+function vistaSubir(opId) {
+  const op = opId && S.caps ? S.caps.find((o) => String(o.id) === String(opId)) : null;
+  const campo = (k, t, tipo = 'text', extra = '') => `<label for="a-${k}">${t}</label><input id="a-${k}" name="${k}" type="${tipo}" ${tipo === 'number' ? 'inputmode="decimal"' : ''} ${extra}>`;
+  marco(`<p><a href="#pisos">← Pisos</a></p><h2>Subir un piso captado</h2>
+    ${op ? `<p class="small muted">De OP-${op.id} · ${esc(op.ciudad || '')}. Lo que ya sabemos del análisis se rellena solo: pon lo que falte o haya cambiado.</p>` : '<p class="small muted">Mismo circuito que por el bot: preparo textos, ficha y dossier, y dirección da el ok antes de publicar.</p>'}
+    <form id="f-alta" class="card">
+      <label for="a-fotos" style="margin-top:0">Fotos y vídeos del piso</label><input id="a-fotos" type="file" accept="image/*,video/*" multiple required>
+      ${campo('ciudad', 'Ciudad', 'text', op ? '' : 'required')}${campo('provincia', 'Provincia', 'text', op ? '' : 'required')}${campo('zona', 'Barrio o zona')}${campo('direccion', 'Dirección (no sale en la web)')}
+      ${campo('precio', 'Precio de compra (€)', 'number', op ? '' : 'required')}${campo('alquiler', 'Alquiler (€/mes)', 'number', 'required')}
+      ${campo('comunidad', 'Comunidad (€/mes)', 'number', 'required')}${campo('ibi', 'IBI (€/año)', 'number', 'required')}
+      ${campo('m2', 'Metros (m²)', 'number')}${campo('habitaciones', 'Habitaciones', 'number')}${campo('banos', 'Baños', 'number')}${campo('planta', 'Planta')}
+      <label for="a-ascensor">Ascensor</label><select id="a-ascensor" name="ascensor"><option value="">—</option><option>Sí</option><option>No</option></select>
+      ${campo('reforma', 'Puesta a punto (€, 0 si nada)', 'number')}${campo('reforma_desc', 'Qué se arregla')}
+      ${campo('vendedor_nombre', 'Vendedor o agencia')}${campo('vendedor_telefono', 'Teléfono del vendedor', 'tel')}
+      <label for="a-notas">Notas</label><textarea id="a-notas" name="notas" placeholder="Lo que haga falta saber: estado, por qué es buena oportunidad, si se vende amueblado…"></textarea>
+      <button class="btn rojo full" style="margin-top:14px" type="submit">Preparar el anuncio</button>
+      <p class="muted small" style="margin:10px 0 0">Tarda un par de minutos: subo las fotos, escribo los textos y la ficha. Luego le llega a dirección para publicarlo.</p>
+    </form>`, 'pisos');
+  document.getElementById('f-alta').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      const fotos = [];
+      const archivos = [...document.getElementById('a-fotos').files].slice(0, 30);
+      for (let i = 0; i < archivos.length; i++) {
+        btn.textContent = `Subiendo fotos ${i + 1}/${archivos.length}…`;
+        const f = await comprimir(archivos[i]);
+        const s = await api('subir_foto', { nombre: f.name });
+        const r = await fetch(s.url, { method: 'PUT', headers: { 'content-type': f.type || 'image/jpeg', 'x-upsert': 'true' }, body: f });
+        if (!r.ok) throw new Error('No se ha podido subir una foto');
+        fotos.push(s.ruta);
+      }
+      btn.textContent = 'Preparando el anuncio… (1-2 min)';
+      const datos = {};
+      new FormData(e.target).forEach((v, k) => { if (String(v).trim() !== '') datos[k] = String(v).trim(); });
+      const r = await api('alta', { datos, fotos, op_id: op ? op.id : null });
+      if (r.error) throw new Error(r.error);
+      toast(`Listo: ${r.activo_id} está en revisión por dirección`);
+      S.pisos = null; S.hoy = null; location.hash = `#piso/${r.activo_id}`;
+    } catch (err) { toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Preparar el anuncio'; }
+  };
+}
+
+// ------------------------------------------------------------------ MARKETING (dirección)
+const TIPO_MK = { video: '🎬 Vídeo', x: '𝕏 Post', blog: '📝 Blog', correo: '📧 Correo a info@', tarea: '📣 Propuesta', comentario: '💬 Comentario' };
+const PIDE_TEXTO = new Set(['re', 'xre', 'bre', 'cambiar']);
+async function vistaMarketing() {
+  if (!S.mk) { marco(cargando, 'marketing'); S.mk = await api('marketing'); }
+  const { items, dias } = S.mk;
+  const sum = (k) => dias.slice(0, 7).reduce((t, d) => t + (Number(d[k]) || 0), 0);
+  const semana = sum('total'), gasto = sum('gasto_meta');
+  marco(`<h2>Marketing</h2>
+    <div class="card"><dl class="kv"><dt>Al canal, 7 días</dt><dd>${semana} personas${dias[0] ? ` · ayer ${dias[0].total ?? '—'}` : ''}</dd>
+      <dt>Por dónde</dt><dd>Meta ${sum('meta')} · X ${sum('x')} · Instagram ${sum('instagram')} · email ${sum('email')} · web ${sum('web')}</dd>
+      <dt>Gasto Meta</dt><dd>${gasto.toLocaleString('es-ES', { maximumFractionDigits: 2 })} € en 7 días</dd></dl></div>
+    <h3>Necesita tu OK${items.length ? `<span class="n">${items.length}</span>` : ''}</h3>
+    ${items.length ? items.map((it, i) => `<div class="card">
+      <div class="small muted">${esc(TIPO_MK[it.tipo] || it.tipo)} · ${esc(cuando(it.fecha))}${it.publicar_at ? ' · sale ' + esc(cuando(it.publicar_at)) : ''}</div>
+      <b>${esc(it.titulo || '')}</b>
+      ${it.video ? `<video src="${esc(it.video)}" controls playsinline preload="none" style="width:100%;max-height:420px;border-radius:12px;margin-top:8px;background:#000"></video>` : ''}
+      ${(it.imagenes || []).length ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px">${it.imagenes.map((u) => `<img src="${esc(u)}" alt="" style="height:150px;border-radius:10px">`).join('')}</div>` : ''}
+      ${it.resumen ? `<p class="small muted" style="margin:6px 0 0">${esc(it.resumen)}</p>` : ''}
+      ${it.opciones?.length ? `<ol class="small" style="margin:8px 0 0;padding-left:20px">${it.opciones.map((o) => `<li style="margin-bottom:4px">${esc(o)}</li>`).join('')}</ol>` : ''}
+      ${it.texto ? `<details style="margin-top:6px"${it.tipo === 'x' || it.tipo === 'correo' ? ' open' : ''}><summary class="small">Texto</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0 0">${esc(it.texto)}</p></details>` : ''}
+      ${it.falta ? `<p class="small" style="color:var(--rojo-o);margin:6px 0 0">Falta: ${esc(it.falta)}</p>` : ''}
+      ${it.enlace ? `<a class="small" href="${esc(it.enlace)}" target="_blank" rel="noopener">Abrir</a>` : ''}
+      <div class="botones">${it.botones.map(([op, t], j) => `<button class="btn mini ${j === 0 ? 'verde' : 'linea'}" data-mk="${i}:${op}">${esc(t)}</button>`).join('')}</div></div>`).join('') : '<div class="vacio">Nada pendiente. 👌</div>'}
+    <h3>Habla con el equipo de marketing</h3>
+    <div class="card"><div class="chat" id="mk-chat"><p class="muted">Cargando…</p></div>
+      <form id="f-mk" style="margin-top:8px"><textarea id="mk-txt" placeholder="Ej.: pausa el anuncio de la guía · hazme dos anuncios nuevos con el piso de Tortosa · ¿cómo va X esta semana?"></textarea>
+      <button class="btn full" style="margin-top:8px" type="submit">Enviar a los agentes</button></form>
+      <p class="small muted" style="margin:6px 0 0">Es lo mismo que escribir en el grupo de Marketing: contestan allí y aquí.</p></div>
+    <h3>Vídeo de Escuela CUS</h3>
+    <form id="f-esc" class="card"><input id="esc-tema" placeholder="Tema (vacío = que elija el agente)"><button class="btn linea full" style="margin-top:8px" type="submit">Hacer vídeo ahora</button></form>`, 'marketing');
+  document.querySelectorAll('[data-mk]').forEach((b) => b.onclick = async () => {
+    const [i, op] = b.dataset.mk.split(':');
+    const it = items[Number(i)];
+    let texto;
+    if (PIDE_TEXTO.has(op)) { texto = prompt('¿Qué cambio? (como lo dirías en el grupo)'); if (!texto) return; }
+    b.disabled = true;
+    try {
+      const r = await api('mk_boton', { tipo: it.tipo, id: it.id, op, texto });
+      toast(r.resultado ? String(r.resultado).slice(0, 140) : PIDE_TEXTO.has(op) ? 'Pedido: en unos minutos llega la versión nueva' : 'Hecho');
+    } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; return; }
+    S.mk = null; setTimeout(vistaMarketing, 800);
+  });
+  const pintarChat = (lista) => {
+    const c = document.getElementById('mk-chat');
+    if (!c) return;
+    c.innerHTML = lista.map((m) => `<p class="${m.rol === 'agente' ? 'bot' : ''}"><b>${esc(m.rol === 'agente' ? (m.autor || 'agente') : (m.autor || ''))}</b> · <span class="muted">${esc(cuando(m.created_at))}</span><br>${esc(String(m.texto || '').replace(/<[^>]+>/g, '')).slice(0, 1200)}</p>`).join('') || '<p class="muted">Aún no hay mensajes.</p>';
+    c.scrollTop = c.scrollHeight;
+  };
+  api('mk_chat').then(pintarChat).catch(() => {});
+  document.getElementById('f-mk').onsubmit = async (e) => {
+    e.preventDefault();
+    const t = document.getElementById('mk-txt').value.trim(); if (!t) return;
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { pintarChat(await api('mk_chat', { texto: t })); document.getElementById('mk-txt').value = ''; toast('Enviado. Contestan en un momento.'); setTimeout(() => api('mk_chat').then(pintarChat).catch(() => {}), 20000); }
+    catch (err) { toast('⚠️ ' + err.message); }
+    btn.disabled = false;
+  };
+  document.getElementById('f-esc').onsubmit = async (e) => {
+    e.preventDefault();
+    await hacer(() => api('escuela', { tema: document.getElementById('esc-tema').value.trim() || undefined }), 'En marcha: en unos 10 min llega para aprobar');
+  };
+}
+
 // ------------------------------------------------------------------ MÁS
 function vistaMas() {
   const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -418,8 +556,7 @@ function vistaMas() {
     <div class="card"><b>${esc(S.yo?.nombre || '')}</b><div class="muted small">${S.yo?.rol === 'direccion' ? 'Dirección' : 'Comercial'}</div>
       <button class="btn linea mini" id="b-salir" style="margin-top:10px">Cerrar sesión</button></div>
     ${instalada ? '' : `<div class="card"><b>Tenla como una app en el móvil</b><p class="small muted" style="margin:6px 0 0">${esIOS ? 'En Safari: botón Compartir → «Añadir a pantalla de inicio».' : 'En Chrome: menú ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p></div>`}
-    <div class="card"><b>Telegram sigue funcionando</b><p class="small muted" style="margin:6px 0 0">Todo lo que hagas aquí sale también en los grupos y en el bot, y al revés: es lo mismo por dentro.</p></div>
-    ${dir() ? `<div class="card"><b>Dirección</b><p class="small muted" style="margin:6px 0 0">Marketing (aprobar vídeos y anuncios), administración y la vista del equipo llegan en la siguiente versión. Mientras tanto siguen en Telegram.</p></div>` : ''}`, 'mas');
+    <div class="card"><b>Telegram sigue funcionando</b><p class="small muted" style="margin:6px 0 0">Todo lo que hagas aquí sale también en los grupos y en el bot, y al revés: es lo mismo por dentro.</p></div>`, 'mas');
   document.getElementById('b-salir').onclick = async () => { await sb.auth.signOut(); location.hash = ''; pintarLogin(); };
 }
 
