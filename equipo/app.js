@@ -143,14 +143,24 @@ function filaCliente(c) {
     ${c.mensaje ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(c.mensaje)}</p>` : ''}
     ${c.falta ? `<p class="small" style="margin:8px 0 0;color:var(--rojo-o)">Falta: ${esc(c.falta)}</p>` : ''}
     ${c.nota ? `<p class="small muted" style="margin:6px 0 0">📝 ${esc(c.nota)}</p>` : ''}
+    ${c.borrador ? `<details class="borrador" ${c.estado === 'nuevo' ? 'open' : ''}><summary class="small"><b>Primer mensaje preparado</b> · se envía con WhatsApp o Email</summary>
+      <textarea rows="9" data-asunto="${esc(c.borrador.asunto)}">${esc(c.borrador.texto)}</textarea></details>` : ''}
     <div class="botones">
-      ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-      ${c.email ? `<a class="btn linea mini" href="mailto:${esc(c.email)}">Email</a>` : ''}
+      ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" data-envia="wa" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+      ${c.email ? `<a class="btn linea mini" data-envia="mail" data-email="${esc(c.email)}" href="mailto:${esc(c.email)}">Email</a>` : ''}
       ${c.estado === 'nuevo' && c.tipo !== 'correo' ? `<button class="btn mini" data-atendido="${esc(c.tipo)}:${esc(c.id)}">Atendido</button>` : ''}
       ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<span class="small muted" style="align-self:center">La respuesta se aprueba en Telegram (Marketing)</span>` : ''}
     </div></div>`;
 }
 function enlazarClientes() {
+  // WhatsApp y Email llevan el primer mensaje preparado (lo que haya en el cuadro, aunque se haya retocado)
+  document.querySelectorAll('[data-envia]').forEach((b) => b.onclick = () => {
+    const ta = b.closest('.card').querySelector('.borrador textarea');
+    if (!ta) return;
+    const texto = ta.value.trim();
+    b.href = b.dataset.envia === 'wa' ? `${b.href.split('?')[0]}?text=${encodeURIComponent(texto)}`
+      : `mailto:${b.dataset.email}?subject=${encodeURIComponent(ta.dataset.asunto || '')}&body=${encodeURIComponent(texto)}`;
+  });
   document.querySelectorAll('[data-atendido]').forEach((b) => b.onclick = async () => {
     const [tipo, id] = b.dataset.atendido.split(':');
     const nota = prompt('¿Qué ha pasado? (opcional: «le interesa, visita el martes», «no contesta»…)') ?? '';
