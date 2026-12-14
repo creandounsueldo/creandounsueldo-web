@@ -126,6 +126,8 @@ async function pintar() {
   try {
     if (r.startsWith('piso/')) return await vistaPiso(r.slice(5));
     if (r === 'captacion') return await vistaCaptacion();
+    // enlaces de los avisos: #captacion/revision, #captacion/libres… abren ese filtro con la lista recién cargada
+    if (r.startsWith('captacion/')) { S.fCap = r.split('/')[1]; S.caps = null; history.replaceState(null, '', '#captacion'); return await vistaCaptacion(); }
     if (r === 'pasar') return vistaPasar();
     if (r === 'pisos') return await vistaPisos();
     if (r === 'clientes') return await vistaClientes();
