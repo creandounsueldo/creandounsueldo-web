@@ -1,5 +1,5 @@
 // Service worker de la app del equipo de CUS: red primero (siempre fresca) y copia por si no hay conexión.
-const VERSION = 'cus-equipo-8';
+const VERSION = 'cus-equipo-9';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['/equipo/', '/equipo/app.js', '/equipo/supabase.js', '/equipo/icons/icon-192.png'])).catch(() => {}));
   self.skipWaiting();

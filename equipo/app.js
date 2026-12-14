@@ -98,12 +98,11 @@ function pintarLogin(msg = '') {
     if (enviando) return;
     enviando = true;
     const b = document.getElementById('b-enlace'); b.disabled = true; b.textContent = 'Enviando…';
-    const { error } = await sb.auth.signInWithOtp({ email: em.value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/equipo/' } });
-    const st = error?.status, m = String(error?.message ?? '');
-    pintarLogin(!error ? `Te he mandado un enlace a ${em.value.trim()}. Ábrelo en este mismo móvil y navegador. Si te llegan varios, vale solo el último.`
-      : st === 429 || /rate limit|seconds/i.test(m) ? 'Ya te mandé un enlace hace poco. Abre el último email que te haya llegado (los anteriores dejan de valer). Si no tienes ninguno, prueba otra vez dentro de un rato.'
-      : /not found|signups not allowed|user/i.test(m) ? 'Ese email no está dado de alta. Pídeselo a David.'
-      : `No he podido mandar el enlace (${m}). Prueba otra vez en un momento.`);
+    // El enlace lo manda nuestra función con el correo de la empresa (el de Supabase solo deja 2 por hora)
+    let r;
+    try { r = await (await fetch(`${SUPA_URL}/functions/v1/app?task=enlace`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em.value.trim() }) }).catch(() => null))?.json(); } catch (_) { r = null; }
+    if (!r) r = { error: 'No he podido mandar el enlace. Prueba otra vez en un momento.' };
+    pintarLogin(r.error ? r.error : `Te he mandado un enlace a ${em.value.trim()} (mira también en spam). Ábrelo en este mismo móvil y navegador. Si te llegan varios, vale solo el último.`);
   };
   document.getElementById('b-enlace').onclick = enlace;
 }
