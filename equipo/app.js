@@ -185,7 +185,10 @@ async function vistaHoy() {
 const claseNota = (n) => n == null ? '' : n >= 7 ? 'v' : n >= 5 ? 'a' : 'r';
 function tarjetaOp(o) {
   const det = [o.m2 ? o.m2 + ' m²' : null, o.habitaciones ? o.habitaciones + ' hab.' : null, o.planta, o.ascensor === false ? 'sin ascensor' : o.ascensor ? 'con ascensor' : null].filter(Boolean).join(' · ');
-  const jav = o.javier?.historial?.length ? `<div class="jav"><b>Javier</b>${o.javier.historial.slice(-4).map((l) => `<div>${esc(l)}</div>`).join('')}${o.javier.resumen ? `<div class="muted"><i>${esc(o.javier.resumen)}</i></div>` : ''}</div>` : '';
+  const EJ = { llamando: '📞 llamando ahora', reintento: '⏰ volverá a llamar', pendiente: 'a medias', agotado: 'no lo cogen', hecha: 'hecha' };
+  const jav = o.javier?.historial?.length ? `<details class="jav" ${o.javier.resumen || o.javier.estado === 'llamando' ? 'open' : ''}><summary><b>Llamadas de Javier</b> <span class="small muted">· ${esc(EJ[o.javier.estado] || o.javier.estado || '')} · ${esc(o.javier.historial.at(-1))}</span></summary>
+      ${o.javier.resumen ? `<p style="margin:6px 0">${esc(o.javier.resumen)}</p>` : ''}
+      <div class="small muted">${o.javier.historial.slice(-8).map((l) => `<div>${esc(l)}</div>`).join('')}</div></details>` : '';
   let botones = '';
   if (o.estado === 'revision') botones = `<button class="btn verde" data-op="aprobar:${o.id}">Pasar a comerciales</button><button class="btn linea" data-op="rechazar:${o.id}">Descartar</button>`;
   else if (o.estado === 'disponible') botones = `<button class="btn" data-op="claim:${o.id}">La llamo yo</button><button class="btn linea" data-jav="${o.id}">Que llame Javier</button><button class="btn linea" data-op="descartar:${o.id}">Descartar</button>`;
@@ -207,7 +210,7 @@ async function vistaCaptacion() {
   if (!S.caps) { marco(cargando, 'captacion'); S.caps = await api('captacion'); }
   const f = S.fCap;
   const grupos = { libres: (o) => o.estado === 'disponible', mias: (o) => o.estado === 'asignada' && (o.mia || dir()), revision: (o) => o.estado === 'revision', captados: (o) => o.estado === 'captado' };
-  const lista = S.caps.filter(grupos[f] || grupos.libres).sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1));
+  const lista = S.caps.filter(grupos[f] || grupos.libres).sort((a, b) => Date.parse(b.creado) - Date.parse(a.creado));   // más recientes arriba (David, 14/12)
   const cuenta = (k) => S.caps.filter(grupos[k]).length;
   marco(`<h2>Captación</h2>
     <div class="botones" style="margin:0 0 12px"><a class="btn rojo" href="#pasar">+ Pasar un piso</a><a class="btn linea" href="#alertas">Alertas de Idealista</a></div>
