@@ -206,6 +206,13 @@ function tarjetaOp(o) {
   const jav = o.javier?.historial?.length ? `<details class="jav" ${o.javier.resumen || o.javier.estado === 'llamando' ? 'open' : ''}><summary><b>Llamadas de Javier</b> <span class="small muted">· ${esc(EJ[o.javier.estado] || o.javier.estado || '')} · ${esc(o.javier.historial.at(-1))}</span></summary>
       ${o.javier.resumen ? `<p style="margin:6px 0">${esc(o.javier.resumen)}</p>` : ''}
       <div class="small muted">${o.javier.historial.slice(-8).map((l) => `<div>${esc(l)}</div>`).join('')}</div></details>` : '';
+  const pr = o.javier?.propuesta?.estado === 'pendiente' ? o.javier.propuesta : null;
+  const ultimoSuyo = pr ? [...(o.javier.historial || [])].reverse().find((l) => l.includes('el vendedor por WhatsApp')) : null;
+  const prop = pr ? `<div class="card" style="margin:10px 0 0;border-color:#F2C94C;background:#FFFBEA"><b>Respuesta de WhatsApp para aprobar</b>
+      ${ultimoSuyo ? `<p class="small muted" style="margin:4px 0">${esc(ultimoSuyo.replace(/^.*?· 💬 /, ''))}</p>` : ''}
+      <textarea rows="5" data-prop="${o.id}">${esc(pr.texto)}</textarea>
+      ${pr.por_que ? `<p class="small muted" style="margin:4px 0 0">${esc(pr.por_que)}</p>` : ''}
+      <div class="botones"><button class="btn verde mini" data-wa="${o.id}:enviar">Enviar por WhatsApp</button><button class="btn linea mini" data-wa="${o.id}:no">Descartar</button></div></div>` : '';
   let botones = '';
   if (o.estado === 'revision') botones = `<button class="btn verde" data-op="aprobar:${o.id}">Pasar a comerciales</button><button class="btn linea" data-op="rechazar:${o.id}">Descartar</button>`;
   else if (o.estado === 'disponible') botones = `<button class="btn" data-op="claim:${o.id}">La llamo yo</button><button class="btn linea" data-jav="${o.id}">Que llame Javier</button><button class="btn linea" data-op="descartar:${o.id}">Descartar</button>`;
@@ -219,7 +226,7 @@ function tarjetaOp(o) {
       </div></div>
     ${(o.pros.length || o.contras.length) ? `<ul class="pros">${o.pros.map((p) => `<li>${esc(p)}</li>`).join('')}${o.contras.map((p) => `<li class="c">${esc(p)}</li>`).join('')}</ul>` : ''}
     ${o.estado === 'captado' ? `<p class="small" style="margin:8px 0 0">✅ Captado por ${esc(o.asignado || '—')}</p><div class="botones"><a class="btn mini" href="#subir/${o.id}">Subir este piso</a></div>` : ''}
-    ${jav}
+    ${prop}${jav}
     <div class="botones"><a class="btn linea mini" href="${esc(o.url)}" target="_blank" rel="noopener">Ver anuncio</a>${o.analisis_estado !== 'ok' && o.estado !== 'captado' ? `<button class="btn linea mini" data-cap="${o.id}">Añadir captura</button>` : ''}</div>
     ${botones ? `<div class="botones">${botones}</div>` : ''}</div>`;
 }
@@ -254,6 +261,15 @@ async function vistaCaptacion() {
     const r = await hacer(() => api('javier', { op_id: Number(b.dataset.jav), telefono: t, agencia }));
     toast(r.programada ? 'Fuera de horario: Javier llama en cuanto abra (lo verás en la tarjeta).' : 'Javier está llamando. El resultado sale en la tarjeta.');
     S.caps = null; setTimeout(vistaCaptacion, 1500);
+  });
+  document.querySelectorAll('[data-wa]').forEach((b) => b.onclick = async () => {
+    const [id, que] = b.dataset.wa.split(':');
+    const texto = document.querySelector(`[data-prop="${id}"]`)?.value.trim();
+    if (que === 'enviar' && !confirm('¿Envío este mensaje por WhatsApp al anunciante?')) return;
+    b.disabled = true;
+    try { await hacer(() => api('wa_responder', { id: Number(id), texto, descartar: que === 'no' }), que === 'no' ? 'Descartada' : 'Enviado por WhatsApp'); }
+    catch (_) { b.disabled = false; return; }
+    S.caps = null; vistaCaptacion();
   });
   document.querySelectorAll('[data-cap]').forEach((b) => b.onclick = () => pedirCapturas(async (rutas) => {
     await hacer(() => api('op', { que: 'analizar', op_id: Number(b.dataset.cap), capturas: rutas }), 'Analizado');
