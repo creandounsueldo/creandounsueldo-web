@@ -92,10 +92,18 @@ function pintarLogin(msg = '') {
     if (error) return pintarLogin('Email o contraseña incorrectos. Prueba con «Mándame un enlace».');
     arrancar();
   };
+  let enviando = false;   // 14/12: un doble toque mandaba dos emails y el primero dejaba de valer
   const enlace = async () => {
     if (!em.value.trim()) { em.focus(); return; }
+    if (enviando) return;
+    enviando = true;
+    const b = document.getElementById('b-enlace'); b.disabled = true; b.textContent = 'Enviando…';
     const { error } = await sb.auth.signInWithOtp({ email: em.value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/equipo/' } });
-    pintarLogin(error ? 'Ese email no está dado de alta. Pídeselo a David.' : `Te he mandado un enlace a ${em.value.trim()}. Ábrelo en este móvil.`);
+    const st = error?.status, m = String(error?.message ?? '');
+    pintarLogin(!error ? `Te he mandado un enlace a ${em.value.trim()}. Ábrelo en este mismo móvil y navegador. Si te llegan varios, vale solo el último.`
+      : st === 429 || /rate limit|seconds/i.test(m) ? 'Ya te mandé un enlace hace poco. Abre el último email que te haya llegado (los anteriores dejan de valer). Si no tienes ninguno, prueba otra vez dentro de un rato.'
+      : /not found|signups not allowed|user/i.test(m) ? 'Ese email no está dado de alta. Pídeselo a David.'
+      : `No he podido mandar el enlace (${m}). Prueba otra vez en un momento.`);
   };
   document.getElementById('b-enlace').onclick = enlace;
 }
@@ -706,6 +714,14 @@ function elegir(titulo, opciones, libre = false) {
 // ------------------------------------------------------------------ arranque
 async function arrancar() {
   const { data: { session } } = await sb.auth.getSession();
+  // Enlace del email ya usado o sustituido por otro más nuevo: Supabase vuelve con #error_code=otp_expired
+  const err = new URLSearchParams(location.hash.slice(1));
+  if (!session && err.get('error_code')) {
+    history.replaceState(null, '', location.pathname);
+    return pintarLogin(err.get('error_code') === 'otp_expired'
+      ? 'Ese enlace ya no vale: se usó o pediste otro después. Pide uno nuevo con «Mándame un enlace» y abre solo el último email.'
+      : `No se pudo entrar con el enlace (${err.get('error_description') || err.get('error_code')}). Pide uno nuevo.`);
+  }
   if (!session) return pintarLogin();
   S.sinAcceso = null;
   pintar();
