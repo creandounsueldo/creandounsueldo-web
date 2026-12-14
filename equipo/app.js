@@ -156,10 +156,18 @@ function filaCliente(c) {
       ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" data-envia="wa" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       ${c.email ? `<a class="btn linea mini" data-envia="mail" data-email="${esc(c.email)}" href="mailto:${esc(c.email)}">Email</a>` : ''}
       ${c.estado === 'nuevo' && c.tipo !== 'correo' ? `<button class="btn mini" data-atendido="${esc(c.tipo)}:${esc(c.id)}">Atendido</button>` : ''}
+      <button class="btn linea mini" data-descartar="${esc(c.tipo)}:${esc(c.id)}">Descartar</button>
       ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<span class="small muted" style="align-self:center">La respuesta se aprueba en Telegram (Marketing)</span>` : ''}
     </div></div>`;
 }
 function enlazarClientes() {
+  document.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = async () => {
+    const [tipo, ...resto] = b.dataset.descartar.split(':'); const id = resto.join(':');
+    if (!confirm('¿Descartar este contacto? Desaparece de la lista para todos.')) return;
+    b.disabled = true;
+    try { await hacer(() => api('cliente_descartar', { tipo, id: tipo === 'correo' ? id : Number(id) }), 'Descartado'); } catch (_) { b.disabled = false; return; }
+    b.closest('.card')?.remove(); S.clientes = null; S.hoy = null;
+  });
   // WhatsApp y Email llevan el primer mensaje preparado (lo que haya en el cuadro, aunque se haya retocado)
   document.querySelectorAll('[data-envia]').forEach((b) => b.onclick = () => {
     const ta = b.closest('.card').querySelector('.borrador textarea');
