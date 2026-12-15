@@ -495,6 +495,9 @@ function vistaSubir(opId) {
   const campo = (k, t, tipo = 'text', extra = '') => `<label for="a-${k}">${t}</label><input id="a-${k}" name="${k}" type="${tipo}" ${tipo === 'number' ? 'inputmode="decimal"' : ''} ${extra}>`;
   marco(`<p><a href="#pisos">← Pisos</a></p><h2>Subir un piso captado</h2>
     ${op ? `<p class="small muted">De OP-${op.id} · ${esc(op.ciudad || '')}. Lo que ya sabemos del análisis se rellena solo: pon lo que falte o haya cambiado.</p>` : '<p class="small muted">Mismo circuito que por el bot: preparo textos, ficha y dossier, y dirección da el ok antes de publicar.</p>'}
+    <div class="card"><b>Pegar todo junto</b><p class="small muted" style="margin:4px 0 8px">Pega aquí las notas, el texto del anuncio o lo que te hayan contado, y relleno yo los campos. Luego revísalos.</p>
+      <textarea id="a-todo" rows="6" placeholder="Arnedo, calle Mayor 10, 46 m², 1 hab, 4º sin ascensor, piden 50.000 negociable, alquiler 425…"></textarea>
+      <button class="btn linea full" id="b-todo" type="button" style="margin-top:8px">Rellenar los campos</button></div>
     <form id="f-alta" class="card">
       <label for="a-fotos" style="margin-top:0">Fotos y vídeos del piso</label><input id="a-fotos" type="file" accept="image/*,video/*" multiple required>
       ${campo('ciudad', 'Ciudad', 'text', op ? '' : 'required')}${campo('provincia', 'Provincia', 'text', op ? '' : 'required')}${campo('zona', 'Barrio o zona')}${campo('direccion', 'Dirección (no sale en la web)')}
@@ -508,6 +511,22 @@ function vistaSubir(opId) {
       <button class="btn rojo full" style="margin-top:14px" type="submit">Preparar el anuncio</button>
       <p class="muted small" style="margin:10px 0 0">Tarda un par de minutos: subo las fotos, escribo los textos y la ficha. Luego le llega a dirección para publicarlo.</p>
     </form>`, 'pisos');
+  document.getElementById('b-todo').onclick = async (ev) => {
+    const b = ev.currentTarget, texto = document.getElementById('a-todo').value.trim();
+    if (!texto) return toast('Pega primero el texto');
+    b.disabled = true; b.textContent = 'Leyendo…';
+    try {
+      const { campos } = await api('leer_alta', { texto });
+      let n = 0;
+      for (const [k, v] of Object.entries(campos || {})) {
+        const el = document.getElementById(`a-${k}`);
+        if (el && v !== null && v !== '') { el.value = String(v); n++; }
+      }
+      toast(n ? `He rellenado ${n} campos: revísalos` : 'No he encontrado datos en el texto');
+      document.getElementById('a-fotos').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { toast('⚠️ ' + err.message); }
+    b.disabled = false; b.textContent = 'Rellenar los campos';
+  };
   document.getElementById('f-alta').onsubmit = async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
