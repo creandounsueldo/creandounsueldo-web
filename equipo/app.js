@@ -385,6 +385,8 @@ async function vistaPiso(id) {
     ${foto ? `<img class="hero" src="${esc(foto)}" alt="">` : ''}
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2 style="margin:0">${esc([a.ciudad, a.zona].filter(Boolean).join(' · '))}</h2><span class="chip ${esc(a.status)}">${esc(ESTADO[a.status] || a.status)}</span></div>
     <p class="muted small" style="margin:4px 0 10px">${esc(a.id)} · ${esc(a.direccion || a.titulo || '')}</p>
+    ${Array.isArray(a.fotos) && a.fotos.length > 1 && (dir() || d.mio) ? `<details class="card" id="d-fotos"><summary><b>Fotos (${a.fotos.length})</b> <span class="small muted">· cambiar el orden y la portada</span></summary>
+      <div class="orden" id="p-orden"></div><button class="btn full" id="b-orden" type="button" style="margin-top:10px" disabled>Guardar orden</button></details>` : ''}
     <div class="card"><dl class="kv">
       <dt>Precio</dt><dd>${eur(a.precio)} + ${eur(a.honorarios)} honorarios</dd>
       <dt>Alquiler</dt><dd>${eur(a.alquiler_final || a.alquiler_estimado)}/mes · ${pct(a.rentabilidad_bruta)} bruta</dd>
@@ -402,6 +404,26 @@ async function vistaPiso(id) {
     ${d.historial.length ? `<details class="card"><summary>Historial del piso</summary>${d.historial.map((x) => `<div class="small" style="padding:3px 0">${esc(cuando(x.created_at))} · ${esc(ESTADO[x.estado_anterior] || x.estado_anterior || '—')} → <b>${esc(ESTADO[x.estado_nuevo] || x.estado_nuevo)}</b> · ${esc(x.usuario || '')}</div>`).join('')}</details>` : ''}`, 'pisos');
 
   const recargar = () => { delete S.piso[id]; S.pisos = null; S.hoy = null; vistaPiso(id); };
+  // Orden de las fotos de un piso ya subido (David, 15/12)
+  if (document.getElementById('p-orden')) {
+    let lista = a.fotos.map((f) => (typeof f === 'string' ? f : f.url));
+    const caja = document.getElementById('p-orden'), guardar = document.getElementById('b-orden');
+    const pintarFotos = () => {
+      caja.innerHTML = lista.map((u, i) => `<div class="mini-foto"><img src="${esc(u)}" alt="" loading="lazy"><span class="num">${i === 0 ? 'Portada' : i + 1}</span>
+        <div class="flechas"><button type="button" data-pm="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Antes">‹</button><button type="button" data-pm="${i}:1" ${i === lista.length - 1 ? 'disabled' : ''} aria-label="Después">›</button>${i ? `<button type="button" data-pm="${i}:p">Portada</button>` : ''}</div></div>`).join('');
+      caja.querySelectorAll('[data-pm]').forEach((b) => b.onclick = () => {
+        const [i, m] = b.dataset.pm.split(':'); const k = Number(i);
+        const [u] = lista.splice(k, 1); lista.splice(m === 'p' ? 0 : k + Number(m), 0, u);
+        guardar.disabled = false; pintarFotos();
+      });
+    };
+    pintarFotos();
+    guardar.onclick = async () => {
+      guardar.disabled = true;
+      try { await hacer(() => api('fotos_orden', { id: a.id, fotos: lista }), 'Orden guardado'); } catch (_) { guardar.disabled = false; return; }
+      delete S.piso[id]; S.pisos = null; vistaPiso(id);
+    };
+  }
   document.querySelectorAll('[data-paso]').forEach((b) => b.onclick = async () => {
     const [k, estado] = b.dataset.paso.split(':');
     const nota = estado === 'hecho' ? (prompt('¿Algo que apuntar? (opcional: fecha, importe, notaría…)') ?? null) : null;
