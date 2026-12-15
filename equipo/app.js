@@ -517,7 +517,8 @@ function vistaSubir(opId) {
   const campo = (k, t, tipo = 'text', extra = '') => `<label for="a-${k}">${t}</label><input id="a-${k}" name="${k}" type="${tipo}" ${tipo === 'number' ? 'inputmode="decimal"' : ''} ${extra}>`;
   marco(`<p><a href="#pisos">← Pisos</a></p><h2>Subir un piso captado</h2>
     ${op ? `<p class="small muted">De OP-${op.id} · ${esc(op.ciudad || '')}. Lo que ya sabemos del análisis se rellena solo: pon lo que falte o haya cambiado.</p>` : '<p class="small muted">Mismo circuito que por el bot: preparo textos, ficha y dossier, y dirección da el ok antes de publicar.</p>'}
-    <div class="card"><b>Pegar todo junto</b><p class="small muted" style="margin:4px 0 8px">Pega aquí las notas, el texto del anuncio o lo que te hayan contado, y relleno yo los campos. Luego revísalos.</p>
+    <div class="card"><b>Pegar todo junto o contarlo en un audio</b><p class="small muted" style="margin:4px 0 8px">Pega las notas o el texto del anuncio, graba un audio contándolo o sube uno que te hayan mandado (WhatsApp → compartir → guardar en Archivos). Relleno yo los campos; luego revísalos.</p>
+      <div class="botones" style="margin:0 0 8px"><button class="btn linea mini" id="b-grabar" type="button">🎙 Grabar audio</button><button class="btn linea mini" id="b-subaudio" type="button">Subir un audio</button><input id="a-audio" type="file" accept="audio/*,.m4a,.opus,.ogg,.mp3,.wav" hidden></div>
       <textarea id="a-todo" rows="6" placeholder="Arnedo, calle Mayor 10, 46 m², 1 hab, 4º sin ascensor, piden 50.000 negociable, alquiler 425…"></textarea>
       <button class="btn linea full" id="b-todo" type="button" style="margin-top:8px">Rellenar los campos</button></div>
     <form id="f-alta" class="card">
@@ -553,6 +554,40 @@ function vistaSubir(opId) {
     orden.forEach((f) => URL.revokeObjectURL(f._url));
     orden = [...e.target.files].slice(0, 30).map((f) => Object.assign(f, { _url: URL.createObjectURL(f) }));
     pintarOrden();
+  };
+  // Audio (David, 15/12): se transcribe, se añade al cuadro y se rellenan los campos
+  const usarAudio = async (blob, nombre) => {
+    const bt = document.getElementById('b-todo'), ta = document.getElementById('a-todo');
+    bt.disabled = true; bt.textContent = 'Transcribiendo el audio…';
+    try {
+      const b64 = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
+      const { texto } = await api('transcribir', { audio_b64: b64, tipo: blob.type || 'audio/mp4', nombre });
+      ta.value = [ta.value.trim(), texto].filter(Boolean).join('\n\n');
+      bt.disabled = false; bt.textContent = 'Rellenar los campos';
+      bt.click();
+    } catch (err) { toast('⚠️ ' + err.message); bt.disabled = false; bt.textContent = 'Rellenar los campos'; }
+  };
+  document.getElementById('b-subaudio').onclick = () => document.getElementById('a-audio').click();
+  document.getElementById('a-audio').onchange = (e) => { const f = e.target.files[0]; if (f) usarAudio(f, f.name); e.target.value = ''; };
+  let grab = null;
+  document.getElementById('b-grabar').onclick = async (ev) => {
+    const b = ev.currentTarget;
+    if (grab) { grab.stop(); return; }
+    try {
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+      const trozos = [];
+      grab = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+      grab.ondataavailable = (e) => e.data.size && trozos.push(e.data);
+      grab.onstop = () => {
+        flujo.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(trozos, { type: grab.mimeType || 'audio/mp4' });
+        grab = null; b.textContent = '🎙 Grabar audio'; b.classList.remove('rojo');
+        if (blob.size > 2000) usarAudio(blob, blob.type.includes('webm') ? 'audio.webm' : 'audio.m4a');
+      };
+      grab.start(1000);
+      b.textContent = '⏹ Parar y usar'; b.classList.add('rojo');
+    } catch (_) { toast('⚠️ No puedo usar el micrófono: dale permiso en Ajustes'); grab = null; }
   };
   document.getElementById('b-todo').onclick = async (ev) => {
     const b = ev.currentTarget, texto = document.getElementById('a-todo').value.trim();
