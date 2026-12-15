@@ -851,12 +851,29 @@ async function arrancar() {
 addEventListener('hashchange', () => { scrollTo(0, 0); pintar(); });
 // iPhone (app en pantalla de inicio): al cerrar el teclado a veces no recupera la altura y el menú de abajo flota.
 // Al perder el foco se fuerza a recalcular.
-addEventListener('focusout', () => setTimeout(() => {
-  const t = document.activeElement?.tagName;
-  if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
-  const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y);
-  document.documentElement.style.minHeight = '100.1%'; requestAnimationFrame(() => { document.documentElement.style.minHeight = ''; });
-}, 120));
+// Menú de abajo flotando a media pantalla en el iPhone (app en pantalla de inicio): tras el teclado, una llamada o
+// volver de otra app, iOS a veces deja el viewport encogido y lo «fijo abajo» se queda arriba. Se mide dónde acaba
+// de verdad la pantalla visible y se recoloca el menú ahí (David, 13 y 15/12).
+const escribiendo = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+function ajustarMenu() {
+  const nav = document.querySelector('.tabs'); const vv = window.visualViewport;
+  if (!nav) return;
+  if (escribiendo() || !vv) { nav.style.transform = ''; return; }
+  nav.style.transform = '';
+  const fondo = Math.max(vv.height + vv.offsetTop, window.innerHeight);
+  const hueco = Math.round(fondo - nav.getBoundingClientRect().bottom);
+  if (Math.abs(hueco) > 3) nav.style.transform = `translateY(${hueco}px)`;
+}
+function despertarViewport() {   // volver a poner la etiqueta viewport obliga a iOS a recalcular el tamaño
+  const m = document.querySelector('meta[name=viewport]'); if (!m) return;
+  const c = m.content; m.content = c + ',maximum-scale=1'; requestAnimationFrame(() => { m.content = c; setTimeout(ajustarMenu, 60); });
+}
+addEventListener('focusout', () => setTimeout(() => { if (!escribiendo()) { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); despertarViewport(); } }, 120));
+['resize', 'orientationchange', 'pageshow', 'scroll'].forEach((ev) => addEventListener(ev, () => requestAnimationFrame(ajustarMenu), { passive: true }));
+window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(ajustarMenu));
+window.visualViewport?.addEventListener('scroll', () => requestAnimationFrame(ajustarMenu));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { despertarViewport(); setTimeout(ajustarMenu, 400); } });
+setInterval(ajustarMenu, 1500);
 sb.auth.onAuthStateChange((ev) => {
   if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => pedirClave('Pon tu nueva contraseña'), 600); return; }
   if (ev === 'SIGNED_IN' && !S.yo) arrancar();
