@@ -500,6 +500,8 @@ function vistaSubir(opId) {
       <button class="btn linea full" id="b-todo" type="button" style="margin-top:8px">Rellenar los campos</button></div>
     <form id="f-alta" class="card">
       <label for="a-fotos" style="margin-top:0">Fotos y vídeos del piso</label><input id="a-fotos" type="file" accept="image/*,video/*" multiple required>
+      <p class="small muted" style="margin:4px 0 0">La primera es la portada. Para cambiar el orden, usa las flechas o «Portada» en cada foto.</p>
+      <div id="a-orden" class="orden"></div>
       ${campo('ciudad', 'Ciudad', 'text', op ? '' : 'required')}${campo('provincia', 'Provincia', 'text', op ? '' : 'required')}${campo('zona', 'Barrio o zona')}${campo('direccion', 'Dirección (no sale en la web)')}
       ${campo('precio', 'Precio de compra (€)', 'number', op ? '' : 'required')}${campo('alquiler', 'Alquiler (€/mes)', 'number', 'required')}
       ${campo('comunidad', 'Comunidad (€/mes)', 'number', 'required')}${campo('ibi', 'IBI (€/año)', 'number', 'required')}
@@ -511,6 +513,25 @@ function vistaSubir(opId) {
       <button class="btn rojo full" style="margin-top:14px" type="submit">Preparar el anuncio</button>
       <p class="muted small" style="margin:10px 0 0">Tarda un par de minutos: subo las fotos, escribo los textos y la ficha. Luego le llega a dirección para publicarlo.</p>
     </form>`, 'pisos');
+  // Orden de las fotos (David, 15/12): miniaturas con flechas; se suben en este orden y la primera es la portada
+  let orden = [];
+  const pintarOrden = () => {
+    const caja = document.getElementById('a-orden');
+    caja.innerHTML = orden.map((f, i) => `<div class="mini-foto">${f.type.startsWith('video') ? '<div class="vid">🎬</div>' : `<img src="${f._url}" alt="">`}
+      <span class="num">${i === 0 ? 'Portada' : i + 1}</span>
+      <div class="flechas"><button type="button" data-mov="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Antes">‹</button><button type="button" data-mov="${i}:1" ${i === orden.length - 1 ? 'disabled' : ''} aria-label="Después">›</button>${i ? `<button type="button" data-mov="${i}:p">Portada</button>` : ''}</div></div>`).join('');
+    caja.querySelectorAll('[data-mov]').forEach((b) => b.onclick = () => {
+      const [i, m] = b.dataset.mov.split(':'); const k = Number(i);
+      const [f] = orden.splice(k, 1);
+      orden.splice(m === 'p' ? 0 : k + Number(m), 0, f);
+      pintarOrden();
+    });
+  };
+  document.getElementById('a-fotos').onchange = (e) => {
+    orden.forEach((f) => URL.revokeObjectURL(f._url));
+    orden = [...e.target.files].slice(0, 30).map((f) => Object.assign(f, { _url: URL.createObjectURL(f) }));
+    pintarOrden();
+  };
   document.getElementById('b-todo').onclick = async (ev) => {
     const b = ev.currentTarget, texto = document.getElementById('a-todo').value.trim();
     if (!texto) return toast('Pega primero el texto');
@@ -532,7 +553,7 @@ function vistaSubir(opId) {
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
     try {
       const fotos = [];
-      const archivos = [...document.getElementById('a-fotos').files].slice(0, 30);
+      const archivos = orden.length ? orden : [...document.getElementById('a-fotos').files].slice(0, 30);
       for (let i = 0; i < archivos.length; i++) {
         btn.textContent = `Subiendo fotos ${i + 1}/${archivos.length}…`;
         const f = await comprimir(archivos[i]);

@@ -56,7 +56,14 @@ h3 .n{background:var(--rojo);color:#fff;border-radius:99px;padding:1px 8px;margi
 label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
 input,textarea,select{width:100%;border:1.5px solid var(--linea);border-radius:12px;padding:11px 13px;background:#fff}
 textarea{min-height:80px;resize:vertical}
-.borrador{margin-top:10px}.borrador textarea{margin-top:6px;font-size:14px;line-height:1.45}
+.borrador{margin-top:10px}
+.orden{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.mini-foto{position:relative;border-radius:10px;overflow:hidden;background:#e9eaee}
+.mini-foto img,.mini-foto .vid{width:100%;aspect-ratio:1;object-fit:cover;display:grid;place-items:center;font-size:28px}
+.mini-foto .num{position:absolute;top:4px;left:4px;background:rgba(17,19,24,.75);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.mini-foto .flechas{display:flex;gap:2px;padding:4px;background:#fff}
+.mini-foto .flechas button{flex:1;min-height:32px;border:1px solid #d9dbe1;background:#fff;border-radius:6px;font-size:13px;font-weight:700}
+.mini-foto .flechas button:disabled{opacity:.3}.borrador textarea{margin-top:6px;font-size:14px;line-height:1.45}
 .vacio{padding:22px 16px;text-align:center;color:var(--suave);background:#fff;border:1px dashed var(--linea);border-radius:14px}
 .seg{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;padding-bottom:2px}
 .seg button{border:1.5px solid var(--linea);background:#fff;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
