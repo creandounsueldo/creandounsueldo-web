@@ -151,6 +151,7 @@ function filaCliente(c) {
     <div class="small muted">${c.piso ? `🏠 ${c.piso.id ? `<a href="#piso/${esc(c.piso.id)}">${esc(c.piso.etiqueta)}</a>` : esc(c.piso.etiqueta)} · ` : ''}${esc(c.origen || '')}${c.tipo === 'correo' ? ' · correo a info@' : ''}</div>
     ${c.mensaje ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(c.mensaje)}</p>` : ''}
     ${c.falta ? `<p class="small" style="margin:8px 0 0;color:var(--rojo-o)">Falta: ${esc(c.falta)}</p>` : ''}
+    ${c.estado && c.estado !== 'nuevo' && (c.atendido_por || c.primer_envio) ? `<p class="small" style="margin:8px 0 0;color:var(--verde-o, #1a7f3c)">✓ Atendido${c.atendido_por ? ` por ${esc(c.atendido_por)}` : ''}${c.primer_envio?.via ? ` · mensaje del piso por ${esc(c.primer_envio.via)}` : ''}</p>` : ''}
     ${c.nota ? `<p class="small muted" style="margin:6px 0 0">📝 ${esc(c.nota)}</p>` : ''}
     ${c.borrador ? `<details class="borrador" ${c.estado === 'nuevo' ? 'open' : ''}><summary class="small"><b>Primer mensaje preparado</b> · se envía con WhatsApp o Email</summary>
       <textarea rows="9" data-asunto="${esc(c.borrador.asunto)}">${esc(c.borrador.texto)}</textarea></details>` : ''}
@@ -768,7 +769,7 @@ async function primerContacto(id) {
       const r = await api('primer_contacto_enviar', { id, solo });
       const mal = (r.resultados || []).filter((x) => !x.ok);
       toast(`Enviado a ${r.enviados}${mal.length ? ` · ${mal.length} sin enviar: ${mal.map((x) => `${x.nombre} (${x.error})`).join(', ')}` : ''}`);
-      S.clientes = null; S.hoy = null; primerContacto(id);
+      S.clientes = null; S.hoy = null; delete S.piso[id]; vistaPiso(id);   // recarga la ficha: los interesados pasan a atendidos
     } catch (e) { toast('⚠️ ' + e.message); env.disabled = false; env.textContent = 'Enviar a los marcados'; }
   };
 }
