@@ -158,11 +158,23 @@ function filaCliente(c) {
       ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" data-envia="wa" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       ${c.email ? `<a class="btn linea mini" data-envia="mail" data-email="${esc(c.email)}" href="mailto:${esc(c.email)}">Email</a>` : ''}
       ${c.estado === 'nuevo' && c.tipo !== 'correo' ? `<button class="btn mini" data-atendido="${esc(c.tipo)}:${esc(c.id)}">Atendido</button>` : ''}
+      ${c.mensaje_piso && c.piso ? `<button class="btn verde mini" data-pc-uno="${esc(c.piso.id)}|interesado:${esc(c.id)}">Enviar mensaje del piso (${esc(c.mensaje_piso.canal)}${c.mensaje_piso.audio ? ' + audio' : ''})</button>` : ''}
       <button class="btn linea mini" data-descartar="${esc(c.tipo)}:${esc(c.id)}">Descartar</button>
       ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<span class="small muted" style="align-self:center">La respuesta se aprueba en Telegram (Marketing)</span>` : ''}
     </div></div>`;
 }
 function enlazarClientes() {
+  document.querySelectorAll('[data-pc-uno]').forEach((b) => b.onclick = async () => {
+    const [piso, clave] = b.dataset.pcUno.split('|');
+    if (!confirm('¿Le envío el mensaje del piso?')) return;
+    b.disabled = true;
+    try {
+      const r = await api('primer_contacto_enviar', { id: piso, solo: [clave] });
+      const x = (r.resultados || [])[0];
+      if (!x?.ok) throw new Error(x?.error || 'no se ha enviado');
+      toast(`Enviado por ${x.via}`); b.closest('.card')?.remove(); S.clientes = null; S.hoy = null;
+    } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; }
+  });
   document.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = async () => {
     const [tipo, ...resto] = b.dataset.descartar.split(':'); const id = resto.join(':');
     if (!confirm('¿Descartar este contacto? Desaparece de la lista para todos.')) return;
@@ -385,6 +397,9 @@ async function vistaPiso(id) {
     ${foto ? `<img class="hero" src="${esc(foto)}" alt="">` : ''}
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2 style="margin:0">${esc([a.ciudad, a.zona].filter(Boolean).join(' · '))}</h2><span class="chip ${esc(a.status)}">${esc(ESTADO[a.status] || a.status)}</span></div>
     <p class="muted small" style="margin:4px 0 10px">${esc(a.id)} · ${esc(a.direccion || a.titulo || '')}</p>
+    ${dir() || d.mio ? `<div class="card" id="pc-caja" data-piso="${esc(a.id)}"><b>Primer mensaje a los interesados</b>
+      <p class="small muted" style="margin:4px 0 8px">Graba un audio o escribe el mensaje una vez. A cada interesado le llega por su canal: WhatsApp si dejó teléfono (texto con la ficha + tu audio) y, si no, email.</p>
+      <div id="pc-cuerpo" class="small muted">Cargando…</div></div>` : ''}
     ${Array.isArray(a.fotos) && a.fotos.length > 1 && (dir() || d.mio) ? `<details class="card" id="d-fotos"><summary><b>Fotos (${a.fotos.length})</b> <span class="small muted">· cambiar el orden y la portada</span></summary>
       <div class="orden" id="p-orden"></div><button class="btn full" id="b-orden" type="button" style="margin-top:10px" disabled>Guardar orden</button></details>` : ''}
     <div class="card"><dl class="kv">
@@ -404,6 +419,7 @@ async function vistaPiso(id) {
     ${d.historial.length ? `<details class="card"><summary>Historial del piso</summary>${d.historial.map((x) => `<div class="small" style="padding:3px 0">${esc(cuando(x.created_at))} · ${esc(ESTADO[x.estado_anterior] || x.estado_anterior || '—')} → <b>${esc(ESTADO[x.estado_nuevo] || x.estado_nuevo)}</b> · ${esc(x.usuario || '')}</div>`).join('')}</details>` : ''}`, 'pisos');
 
   const recargar = () => { delete S.piso[id]; S.pisos = null; S.hoy = null; vistaPiso(id); };
+  if (document.getElementById('pc-caja')) primerContacto(a.id);
   // Orden de las fotos de un piso ya subido (David, 15/12)
   if (document.getElementById('p-orden')) {
     let lista = a.fotos.map((f) => (typeof f === 'string' ? f : f.url));
@@ -691,6 +707,69 @@ async function vistaMarketing() {
   document.getElementById('f-esc').onsubmit = async (e) => {
     e.preventDefault();
     await hacer(() => api('escuela', { tema: document.getElementById('esc-tema').value.trim() || undefined }), 'En marcha: en unos 10 min llega para aprobar');
+  };
+}
+
+// ------------------------------------------------------------------ PRIMER CONTACTO con los interesados de un piso (David, 16/12)
+const aBase64 = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
+function grabadora(boton, alTerminar) {
+  let grab = null;
+  boton.onclick = async () => {
+    if (grab) { grab.stop(); return; }
+    try {
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+      const trozos = [];
+      grab = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+      grab.ondataavailable = (e) => e.data.size && trozos.push(e.data);
+      grab.onstop = () => { flujo.getTracks().forEach((t) => t.stop()); const blob = new Blob(trozos, { type: grab.mimeType || 'audio/mp4' }); grab = null; boton.textContent = '🎙 Grabar audio'; boton.classList.remove('rojo'); if (blob.size > 2000) alTerminar(blob); };
+      grab.start(1000); boton.textContent = '⏹ Parar'; boton.classList.add('rojo');
+    } catch (_) { toast('⚠️ No puedo usar el micrófono: dale permiso en Ajustes'); grab = null; }
+  };
+}
+async function primerContacto(id) {
+  const caja = document.getElementById('pc-cuerpo'); if (!caja) return;
+  let d;
+  try { d = await api('primer_contacto_pendientes', { id }); } catch (e) { caja.textContent = '⚠️ ' + e.message; return; }
+  const pc = d.primer_contacto, pend = d.pendientes || [];
+  let audioNuevo = null;
+  caja.className = '';
+  caja.innerHTML = `${pc?.audio_url ? `<audio controls src="${esc(pc.audio_url)}" style="width:100%;margin-bottom:6px"></audio>` : ''}
+    <textarea id="pc-texto" rows="7" placeholder="Hola, soy… Te cuento lo principal del piso…">${esc(pc?.texto || '')}</textarea>
+    ${pc ? `<p class="small muted" style="margin:4px 0 0">Guardado por ${esc(pc.autor)} · ${esc(cuando(pc.at))}${pc.audio_url ? ' · con audio' : ''}</p>` : ''}
+    <div class="botones"><button class="btn linea mini" id="pc-grabar" type="button">🎙 Grabar audio</button><button class="btn linea mini" id="pc-subir" type="button">Subir un audio</button><input id="pc-file" type="file" accept="audio/*,.m4a,.opus,.ogg,.mp3,.wav" hidden>
+      ${pc?.audio_url ? '<button class="btn linea mini" id="pc-quitar" type="button">Quitar audio</button>' : ''}<button class="btn mini" id="pc-guardar" type="button">Guardar mensaje</button></div>
+    <p class="small" id="pc-nuevo" style="margin:6px 0 0"></p>
+    <h3 style="margin-top:14px">Sin contestar${pend.length ? `<span class="n">${pend.length}</span>` : ''}</h3>
+    ${pend.length ? pend.map((p) => `<label class="fila" style="cursor:pointer"><input type="checkbox" checked data-pc="${esc(p.tipo)}:${esc(p.id)}" style="width:auto;margin-right:10px"><div class="txt"><b>${esc(p.nombre || '—')}</b><small>${esc(p.tipo === 'correo' ? 'Correo a info@' : 'Formulario «Me interesa»')} · por ${esc(p.canal)} · ${esc(cuando(p.cuando))}</small></div></label>`).join('')
+      + `<button class="btn verde full" id="pc-enviar" type="button" style="margin-top:8px" ${pc ? '' : 'disabled'}>Enviar a los marcados</button>${pc ? '' : '<p class="small muted">Guarda primero el mensaje.</p>'}`
+      : '<div class="vacio">No hay nadie pendiente de este piso.</div>'}`;
+  const marcarNuevo = (blob) => { audioNuevo = blob; document.getElementById('pc-nuevo').textContent = '🎧 Audio nuevo listo: pulsa «Guardar mensaje».'; };
+  grabadora(document.getElementById('pc-grabar'), marcarNuevo);
+  document.getElementById('pc-subir').onclick = () => document.getElementById('pc-file').click();
+  document.getElementById('pc-file').onchange = (e) => { const f = e.target.files[0]; if (f) marcarNuevo(f); };
+  const quitar = document.getElementById('pc-quitar');
+  if (quitar) quitar.onclick = async () => { await hacer(() => api('primer_contacto_guardar', { id, texto: document.getElementById('pc-texto').value, quitar_audio: true }), 'Audio quitado'); primerContacto(id); };
+  document.getElementById('pc-guardar').onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = audioNuevo ? 'Subiendo el audio…' : 'Guardando…';
+    try {
+      const extra = audioNuevo ? { audio_b64: await aBase64(audioNuevo), tipo: audioNuevo.type || 'audio/mp4' } : {};
+      await api('primer_contacto_guardar', { id, texto: document.getElementById('pc-texto').value, ...extra });
+      toast('Mensaje guardado'); primerContacto(id);
+    } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; b.textContent = 'Guardar mensaje'; }
+  };
+  const env = document.getElementById('pc-enviar');
+  if (env) env.onclick = async () => {
+    const solo = [...document.querySelectorAll('[data-pc]:checked')].map((c) => c.dataset.pc);
+    if (!solo.length) return toast('Marca a quién enviarlo');
+    if (!confirm(`¿Envío el mensaje del piso a ${solo.length} ${solo.length === 1 ? 'persona' : 'personas'}, cada una por su canal?`)) return;
+    env.disabled = true; env.textContent = 'Enviando…';
+    try {
+      const r = await api('primer_contacto_enviar', { id, solo });
+      const mal = (r.resultados || []).filter((x) => !x.ok);
+      toast(`Enviado a ${r.enviados}${mal.length ? ` · ${mal.length} sin enviar: ${mal.map((x) => `${x.nombre} (${x.error})`).join(', ')}` : ''}`);
+      S.clientes = null; S.hoy = null; primerContacto(id);
+    } catch (e) { toast('⚠️ ' + e.message); env.disabled = false; env.textContent = 'Enviar a los marcados'; }
   };
 }
 
