@@ -150,6 +150,7 @@ function filaCliente(c) {
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="muted small">${esc(cuando(c.fecha))}</span></div>
     <div class="small muted">${c.piso ? `🏠 ${c.piso.id ? `<a href="#piso/${esc(c.piso.id)}">${esc(c.piso.etiqueta)}</a>` : esc(c.piso.etiqueta)} · ` : ''}${esc(c.origen || '')}${c.tipo === 'correo' ? ' · correo a info@' : ''}</div>
     ${c.mensaje ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(c.mensaje)}</p>` : ''}
+    ${c.completo ? `<details style="margin-top:6px"><summary class="small"><b>Ver el correo completo</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;max-height:60vh;overflow:auto">${esc(c.completo)}</div></details>` : ''}
     ${c.falta ? `<p class="small" style="margin:8px 0 0;color:var(--rojo-o)">Falta: ${esc(c.falta)}</p>` : ''}
     ${c.estado && c.estado !== 'nuevo' && (c.atendido_por || c.primer_envio) ? `<p class="small" style="margin:8px 0 0;color:var(--verde-o, #1a7f3c)">✓ Atendido${c.atendido_por ? ` por ${esc(c.atendido_por)}` : ''}${c.primer_envio?.via ? ` · mensaje del piso por ${esc(c.primer_envio.via)}` : ''}</p>` : ''}
     ${c.nota ? `<p class="small muted" style="margin:6px 0 0">📝 ${esc(c.nota)}</p>` : ''}
@@ -666,6 +667,7 @@ async function vistaMarketing() {
       ${it.video ? `<video src="${esc(it.video)}" controls playsinline preload="none" style="width:100%;max-height:420px;border-radius:12px;margin-top:8px;background:#000"></video>` : ''}
       ${(it.imagenes || []).length ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px">${it.imagenes.map((u) => `<img src="${esc(u)}" alt="" style="height:150px;border-radius:10px">`).join('')}</div>` : ''}
       ${it.resumen ? `<p class="small muted" style="margin:6px 0 0">${esc(it.resumen)}</p>` : ''}
+      ${it.completo ? `<details style="margin-top:6px"><summary class="small"><b>Ver el correo completo</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;max-height:60vh;overflow:auto">${esc(it.completo)}</div></details>` : ''}
       ${it.opciones?.length ? `<ol class="small" style="margin:8px 0 0;padding-left:20px">${it.opciones.map((o) => `<li style="margin-bottom:4px">${esc(o)}</li>`).join('')}</ol>` : ''}
       ${it.texto ? `<details style="margin-top:6px"${it.tipo === 'x' || it.tipo === 'correo' ? ' open' : ''}><summary class="small">Texto</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0 0">${esc(it.texto)}</p></details>` : ''}
       ${it.falta ? `<p class="small" style="color:var(--rojo-o);margin:6px 0 0">Falta: ${esc(it.falta)}</p>` : ''}
