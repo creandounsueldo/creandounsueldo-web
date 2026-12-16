@@ -741,6 +741,7 @@ async function primerContacto(id) {
     <div class="botones"><button class="btn linea mini" id="pc-grabar" type="button">🎙 Grabar audio</button><button class="btn linea mini" id="pc-subir" type="button">Subir un audio</button><input id="pc-file" type="file" accept="audio/*,.m4a,.opus,.ogg,.mp3,.wav" hidden>
       ${pc?.audio_url ? '<button class="btn linea mini" id="pc-quitar" type="button">Quitar audio</button>' : ''}<button class="btn mini" id="pc-guardar" type="button">Guardar mensaje</button></div>
     <p class="small" id="pc-nuevo" style="margin:6px 0 0"></p>
+    ${pc ? `<label class="fila" style="cursor:pointer;margin-top:8px;border:1px solid var(--linea);border-radius:12px;padding:10px"><input type="checkbox" id="pc-auto" ${pc.auto ? 'checked' : ''} style="width:auto;margin-right:10px"><div class="txt"><b>Responder automáticamente</b><small>A cada interesado nuevo de este piso le llega este mensaje al momento, sin que nadie lo pulse (de 9:00 a 22:00; los de la noche, a las 9:00).</small></div></label>` : ''}
     <h3 style="margin-top:14px">Sin contestar${pend.length ? `<span class="n">${pend.length}</span>` : ''}</h3>
     ${pend.length ? pend.map((p) => `<label class="fila" style="cursor:pointer"><input type="checkbox" checked data-pc="${esc(p.tipo)}:${esc(p.id)}" style="width:auto;margin-right:10px"><div class="txt"><b>${esc(p.nombre || '—')}</b><small>${esc(p.tipo === 'correo' ? 'Correo a info@' : 'Formulario «Me interesa»')} · por ${esc(p.canal)} · ${esc(cuando(p.cuando))}</small></div></label>`).join('')
       + `<button class="btn verde full" id="pc-enviar" type="button" style="margin-top:8px" ${pc ? '' : 'disabled'}>Enviar a los marcados</button>${pc ? '' : '<p class="small muted">Guarda primero el mensaje.</p>'}`
@@ -758,6 +759,11 @@ async function primerContacto(id) {
       await api('primer_contacto_guardar', { id, texto: document.getElementById('pc-texto').value, ...extra });
       toast('Mensaje guardado'); primerContacto(id);
     } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; b.textContent = 'Guardar mensaje'; }
+  };
+  const auto = document.getElementById('pc-auto');
+  if (auto) auto.onchange = async () => {
+    if (auto.checked && !confirm('¿Activo la respuesta automática? A partir de ahora, a cada interesado nuevo de este piso le llegará este mensaje sin revisarlo.')) { auto.checked = false; return; }
+    try { await api('primer_contacto_auto', { id, auto: auto.checked }); toast(auto.checked ? 'Respuesta automática activada' : 'Respuesta automática parada'); } catch (e) { toast('⚠️ ' + e.message); auto.checked = !auto.checked; }
   };
   const env = document.getElementById('pc-enviar');
   if (env) env.onclick = async () => {
