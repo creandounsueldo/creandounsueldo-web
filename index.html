@@ -1205,7 +1205,7 @@ button:active,.btn-white:active,.btn-primary:active,.nav-cta:active,.cc-btn:acti
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">¿Cómo garantizáis el alquiler estimado? <span class="faq-icon">+</span></button><div class="faq-a">Si el piso se alquila por debajo del precio estimado, compensamos la diferencia. El 100% de nuestras operaciones se han alquilado por encima.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">¿Tengo que ir a la notaría en persona? <span class="faq-icon">+</span></button><div class="faq-a">No. Podemos firmar en tu representación con poder notarial. Muchos inversores nunca han pisado el inmueble que compraron.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">¿Qué incluye el servicio? <span class="faq-icon">+</span></button><div class="faq-a">Selección del activo, acompañamiento en la compra, suministros, seguro de hogar, búsqueda de inquilino con análisis de solvencia y firma del contrato.</div></div>
-      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">¿Cuándo y cuánto cobráis? <span class="faq-icon">+</span></button><div class="faq-a">Los honorarios se cobran en el momento de las arras. No hay cuotas mensuales ni comisiones ocultas. El importe aparece en cada ficha.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">¿Cuándo y cuánto cobráis? <span class="faq-icon">+</span></button><div class="faq-a">En dos partes: el 50 % de los honorarios al reservar el piso y el otro 50 % al firmar las arras. Sin cuotas mensuales ni comisiones ocultas. El importe aparece en cada ficha.</div></div>
       <div class="faq-item faq-hidden" style="display:none"><button class="faq-q" onclick="toggleFaq(this)">¿Qué pasa si el inquilino deja de pagar? <span class="faq-icon">+</span></button><div class="faq-a">Gestionamos el seguro de impago para que estés cubierto. Nos encargamos de los trámites.</div></div>
       <div class="faq-item faq-hidden" style="display:none"><button class="faq-q" onclick="toggleFaq(this)">¿Puedo comprar desde fuera de España? <span class="faq-icon">+</span></button><div class="faq-a">Sí. Trabajamos con residentes y no residentes. La firma puede hacerse por poder notarial.</div></div>
       <div class="faq-item faq-hidden" style="display:none"><button class="faq-q" onclick="toggleFaq(this)">¿Cómo funciona la reserva? <span class="faq-icon">+</span></button><div class="faq-a">Firmas el contrato de honorarios digitalmente y pagas el 50% del importe en ese momento. El otro 50% se abona al firmar las arras. El activo queda bloqueado para ti desde que firmas y pagas.</div></div>
@@ -1711,7 +1711,7 @@ button:active,.btn-white:active,.btn-primary:active,.nav-cta:active,.cc-btn:acti
     <div class="modal-header">
       <button class="modal-header-close" onclick="closeModal()">×</button>
       <div class="modal-title">RESERVAR ACTIVO</div>
-      <div class="modal-subtitle">Ponferrada · Av. Jose Valgoma — Señal: 500 €</div>
+      <div class="modal-subtitle">Reserva: 50 % de los honorarios</div>
       <div class="modal-progress"><div class="modal-progress-fill" id="progressFill" style="width:14%"></div></div>
     </div>
     <div class="modal-body">
@@ -1860,7 +1860,7 @@ button:active,.btn-white:active,.btn-primary:active,.nav-cta:active,.cc-btn:acti
       <!-- P7: Contrato + pago -->
       <div class="m-panel" id="mp7">
         <div class="step-heading">Contrato y pago</div>
-        <div class="step-sub">Elige cómo quieres pagar los honorarios, revisa el contrato y paga la señal.</div>
+        <div class="step-sub">Revisa el contrato y paga el 50 % de los honorarios para reservar el piso.</div>
 
         <div class="contrato-box">
           <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
@@ -1885,86 +1885,40 @@ button:active,.btn-white:active,.btn-primary:active,.nav-cta:active,.cc-btn:acti
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
                 <div>
                   <div style="font-size:10px;font-family:var(--font-mono);color:var(--red);text-transform:uppercase;letter-spacing:2px;margin-bottom:3px">Opción A</div>
-                  <div class="opt-title" style="margin-bottom:0">En arras</div>
+                  <div class="opt-title" style="margin-bottom:0">50 % hoy · 50 % en arras</div>
                 </div>
                 <div style="font-family:var(--font-display);font-size:20px;color:var(--dark);white-space:nowrap" id="planATotal">4.840 €</div>
               </div>
-              <div class="opt-desc" style="margin-bottom:12px">Paga la señal hoy. El resto de los honorarios se abona íntegramente al firmar el contrato de arras.</div>
+              <div class="opt-desc" style="margin-bottom:12px">Hoy pagas la mitad de los honorarios y el piso queda reservado para ti. La otra mitad se paga al firmar el contrato de arras.</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <div style="flex:1;background:var(--gray5);border-radius:6px;padding:10px;border:1px solid var(--gray3);min-width:110px">
-                  <div style="font-size:10px;color:var(--gray2);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">Hoy · señal</div>
-                  <div style="font-family:var(--font-display);font-size:22px;color:var(--red)">500 €</div>
+                  <div style="font-size:10px;color:var(--gray2);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">Hoy · reserva (50 %)</div>
+                  <div style="font-family:var(--font-display);font-size:22px;color:var(--red)" id="planAHoy">2.420 €</div>
                 </div>
                 <div style="color:var(--gray3);font-size:16px;padding:0 2px">+</div>
                 <div style="flex:1;background:var(--gray5);border-radius:6px;padding:10px;border:1px solid var(--gray3);min-width:110px">
-                  <div style="font-size:10px;color:var(--gray2);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">En arras · resto</div>
+                  <div style="font-size:10px;color:var(--gray2);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">En arras · 50 %</div>
                   <div style="font-family:var(--font-display);font-size:22px;color:var(--dark)" id="planAResto">4.340 €</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="opt-card" onclick="selOpt(this,'grPlan');updatePlan('B')">
-            <div class="opt-radio"></div>
-            <div style="width:100%">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-                <div>
-                  <div style="font-size:10px;font-family:var(--font-mono);color:var(--green);text-transform:uppercase;letter-spacing:2px;margin-bottom:3px">Opción B</div>
-                  <div class="opt-title" style="margin-bottom:0">Flex <span style="font-size:11px;font-weight:400;color:var(--gray);font-family:var(--font-body)">— desde que el piso está alquilado</span></div>
-                </div>
-                <div style="font-family:var(--font-display);font-size:20px;color:var(--dark);white-space:nowrap" id="planBTotal">5.808 €</div>
-              </div>
-              <div class="opt-desc" style="margin-bottom:12px">4 tramos. Las 12 cuotas mensuales arrancan solo cuando el piso ya tiene inquilino y tú estás cobrando.</div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-                <div style="flex:1;background:var(--gray5);border-radius:6px;padding:9px 8px;border:1px solid var(--gray3);min-width:80px;text-align:center">
-                  <div style="font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Hoy</div>
-                  <div style="font-family:var(--font-display);font-size:20px;color:var(--red)">500€</div>
-                  <div style="font-size:9px;color:var(--gray2)">señal</div>
-                </div>
-                <div style="color:var(--gray3);font-size:13px">+</div>
-                <div style="flex:1;background:var(--gray5);border-radius:6px;padding:9px 8px;border:1px solid var(--gray3);min-width:80px;text-align:center">
-                  <div style="font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Arras</div>
-                  <div style="font-family:var(--font-display);font-size:20px;color:var(--dark)">500€</div>
-                </div>
-                <div style="color:var(--gray3);font-size:13px">+</div>
-                <div style="flex:1;background:var(--gray5);border-radius:6px;padding:9px 8px;border:1px solid var(--gray3);min-width:80px;text-align:center">
-                  <div style="font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Notaría</div>
-                  <div style="font-family:var(--font-display);font-size:20px;color:var(--dark)">500€</div>
-                </div>
-                <div style="color:var(--gray3);font-size:13px">+</div>
-                <div style="flex:1;background:#F0FDF4;border-radius:6px;padding:9px 8px;border:1px solid #BBF7D0;min-width:80px;text-align:center">
-                  <div style="font-size:9px;color:#166534;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">×12 cuotas</div>
-                  <div style="font-family:var(--font-display);font-size:20px;color:var(--green)" id="planBCuota">324€</div>
-                  <div style="font-size:9px;color:#166534">desde alquiler</div>
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                <div style="flex:1;background:#FEF9C3;border-radius:6px;padding:8px 12px;border:1px solid #FDE047;display:flex;justify-content:space-between;align-items:center">
-                  <div style="font-size:11px;color:#854D0E;font-weight:600">Suplemento +20%</div>
-                  <div style="font-family:var(--font-display);font-size:18px;color:#B45309" id="planBSup">+968 €</div>
-                </div>
-                <div style="flex:1;background:var(--gray5);border-radius:6px;padding:8px 12px;border:1px solid var(--gray3);display:flex;justify-content:space-between;align-items:center">
-                  <div style="font-size:11px;color:var(--gray);font-weight:600">Total</div>
-                  <div style="font-family:var(--font-display);font-size:18px;color:var(--dark)" id="planBTotalFlex">5.808 €</div>
-                </div>
-              </div>
-              <div style="font-size:11px;color:#DC2626;font-weight:600;background:#FEF2F2;padding:8px 12px;border-radius:6px;border:1px solid #FECACA">⚠️ No cancelable antes de completar las 12 cuotas. Pago íntegro obligatorio.</div>
-            </div>
-          </div>
+                    </div>
 
         </div>
 
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);margin-bottom:8px;font-family:var(--font-mono)">🔒 Señal de reserva (500 € hoy)</div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);margin-bottom:8px;font-family:var(--font-mono)">🔒 Pago de la reserva (50 % de los honorarios, hoy)</div>
         <div style="background:var(--gray5);border-radius:var(--radius);padding:14px 16px;border:1px solid var(--gray3);margin-bottom:20px;display:flex;align-items:center;gap:12px">
           <div style="font-size:20px">💳</div>
           <div>
             <div style="font-size:13px;font-weight:600;color:var(--dark)">Tarjeta bancaria (Visa / Mastercard / Amex)</div>
-            <div style="font-size:12px;color:var(--gray);margin-top:2px">El pago de la señal es siempre por tarjeta. Cargo inmediato y seguro vía Stripe.</div>
+            <div style="font-size:12px;color:var(--gray);margin-top:2px">El pago de la reserva es por tarjeta. Cargo inmediato y seguro vía Stripe.</div>
           </div>
           <div style="margin-left:auto;background:var(--green);color:white;padding:4px 10px;border-radius:100px;font-size:10px;font-weight:700;white-space:nowrap">Requerido</div>
         </div>
 
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);margin-bottom:8px;font-family:var(--font-mono)">Pagos posteriores (arras, notaria y cuotas)</div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);margin-bottom:8px;font-family:var(--font-mono)">Pago del otro 50 % (en arras)</div>
         <div class="opt-cards" id="grPago" style="margin-bottom:20px">
           <div class="opt-card selected" onclick="selOpt(this,'grPago');toggleIBAN(false)">
             <div class="opt-radio"></div>
@@ -1991,11 +1945,11 @@ button:active,.btn-white:active,.btn-primary:active,.nav-cta:active,.cc-btn:acti
         <div class="accept-row"><input type="checkbox" id="aceptaContrato"><label for="aceptaContrato">He leído y acepto el contrato de honorarios de intermediación inmobiliaria de HOUSE NOGA S.L.</label></div>
 
         <div class="pago-summary">
-          <div><div class="pago-label">Señal de reserva (hoy)</div><div style="font-size:11px;color:var(--gray2);margin-top:2px">Se descuenta de los honorarios totales</div></div>
-          <div class="pago-val">500 €</div>
+          <div><div class="pago-label">Reserva: 50 % de los honorarios (hoy)</div><div style="font-size:11px;color:var(--gray2);margin-top:2px">El otro 50 % se paga en arras</div></div>
+          <div class="pago-val" id="pagoHoy">2.420 €</div>
         </div>
-        <div class="modal-actions"><button class="btn-back" onclick="goStep(6)">← Volver</button><button class="btn-next dark" onclick="pay()">🔒 Pagar 500 € ahora</button></div>
-        <p class="modal-note">Pago 100% seguro vía Stripe · La señal se descuenta de los honorarios totales</p>
+        <div class="modal-actions"><button class="btn-back" onclick="goStep(6)">← Volver</button><button class="btn-next dark" onclick="pay()" id="btnPagarHoy">🔒 Pagar 2.420 € ahora</button></div>
+        <p class="modal-note">Pago 100% seguro vía Stripe · Es la mitad de los honorarios: el resto, en arras</p>
       </div>
 
     </div>
@@ -2301,16 +2255,12 @@ function openModal(provincia, hon) {
   document.getElementById('notariaProvincia').textContent = p;
   document.getElementById('honorariosLabel').textContent = fmt(h) + ' €';
   document.getElementById('planATotal').textContent = fmt(h) + ' €';
-  document.getElementById('planAResto').textContent = fmt(h - 500) + ' €';
-  var tB = Math.round(h * 1.2);
-  // Plan B Flex: 500 today + 500 arras + 500 notaria + 12 cuotas desde alquiler (+20%)
-  var bRemaining = Math.round((h - 1500) * 1.20); // remaining after 3x500, with surcharge
-  var bCuota = Math.round(bRemaining / 12);
-  var bTotal = 1500 + bRemaining;
-  document.getElementById('planBTotal').textContent = fmt(bTotal) + ' €';
-  document.getElementById('planBCuota').textContent = fmt(bCuota) + ' €';
-  document.getElementById('planBSup').textContent = '+' + fmt(bRemaining - (h - 1500)) + ' €';
-  if (document.getElementById('planBTotalFlex')) document.getElementById('planBTotalFlex').textContent = fmt(bTotal) + ' €';
+  // Reserva = 50 % de los honorarios; el otro 50 % en arras (David, 16/12/2026; sin opción Flex)
+  var hoy = Math.round(h / 2), arras = h - hoy;
+  document.getElementById('planAHoy').textContent = fmt(hoy) + ' €';
+  document.getElementById('planAResto').textContent = fmt(arras) + ' €';
+  document.getElementById('pagoHoy').textContent = fmt(hoy) + ' €';
+  document.getElementById('btnPagarHoy').textContent = '🔒 Pagar ' + fmt(hoy) + ' € ahora';
   var cH = document.getElementById('calcHonorarios');
   if (cH) cH.textContent = fmt(h) + ' €';
   document.getElementById('modalOverlay').classList.add('open');
@@ -2352,7 +2302,7 @@ function previewContrato() {
   // Payment plan
   var planEl = document.querySelector('#grPlan .opt-card.selected .opt-title');
   var planText = planEl ? planEl.textContent.trim() : '';
-  var isFlexPlan = planText.toLowerCase().indexOf('flex') >= 0 || planText.toLowerCase().indexOf('b') >= 0;
+  var isFlexPlan = false;   // la opción Flex se quitó el 16/12/2026
 
   // Payment method
   var pagoEl = document.querySelector('#grPago .opt-card.selected .opt-title');
@@ -2379,9 +2329,11 @@ function previewContrato() {
   } else {
     var restoEl = document.getElementById('planAResto');
     var resto = restoEl ? restoEl.textContent : '[importe restante]';
+    var hoyEl = document.getElementById('planAHoy');
+    var hoyTxt = hoyEl ? hoyEl.textContent : '[50 % de los honorarios]';
     scheduleHtml =
-      '<li>500 \u20ac en concepto de se\u00f1al de reserva, en el momento de la firma del presente contrato.</li>' +
-      '<li>' + resto + ' en el momento de la firma del contrato de arras.</li>';
+      '<li>' + hoyTxt + ' (el 50 % de los honorarios) en concepto de reserva, en el momento de la firma del presente contrato.</li>' +
+      '<li>' + resto + ' (el 50 % restante) en el momento de la firma del contrato de arras.</li>';
   }
 
   var today = new Date();
@@ -2421,7 +2373,7 @@ function previewContrato() {
     '<p style="margin-bottom:20px">El Cliente reconoce que su decisi\u00f3n de compra se adopta bajo su propio criterio y responsabilidad, exonerando a la Sociedad de reclamaciones derivadas de valoraciones subjetivas sobre el entorno, zona, convivencia vecinal, ruidos u otras circunstancias que no constituyan carga o defecto legal del inmueble. La Sociedad responde exclusivamente de la correcta intermediaci\u00f3n y de la transmisi\u00f3n del inmueble libre de cargas y deudas.</p>' +
 
     '<span style="' + h3style + '">QUINTO: DEVOLUCI\u00d3N EN CASO DE NO FORMALIZACI\u00d3N</span>' +
-    '<p style="margin-bottom:12px">Si por motivo ajeno a la voluntad del Cliente no puede formalizarse el contrato de arras, la Sociedad devolver\u00e1 la totalidad del importe entregado en concepto de se\u00f1al en un plazo m\u00e1ximo de 7 d\u00edas h\u00e1biles. Esta devoluci\u00f3n no ser\u00e1 aplicable en caso de desistimiento voluntario del Cliente.</p>' +
+    '<p style="margin-bottom:12px">Si por motivo ajeno a la voluntad del Cliente no puede formalizarse el contrato de arras, la Sociedad devolver\u00e1 la totalidad del importe entregado en concepto de reserva en un plazo m\u00e1ximo de 7 d\u00edas h\u00e1biles. Esta devoluci\u00f3n no ser\u00e1 aplicable en caso de desistimiento voluntario del Cliente.</p>' +
     '<p style="margin-bottom:20px">En caso de cancelaci\u00f3n unilateral por el vendedor tras la firma de arras: si el Cliente recibe una compensaci\u00f3n del vendedor igual o superior al 50% de los honorarios, la Sociedad devolver\u00e1 el 50% de los honorarios abonados. Si la compensaci\u00f3n recibida es inferior, la Sociedad devolver\u00e1 la diferencia necesaria para que la suma iguale el total de honorarios abonados. La devoluci\u00f3n se realizar\u00e1 en un plazo m\u00e1ximo de 7 d\u00edas h\u00e1biles.</p>' +
 
     '<span style="' + h3style + '">SEXTO: GARANT\u00cdA DE RENTA</span>' +
@@ -3047,7 +2999,7 @@ function abrirActivo(a) {
 
   // Modal info
   var mSub = document.querySelector('.modal-subtitle')
-  if (mSub) mSub.textContent = loc + ' — Señal: 500€'
+  if (mSub) mSub.textContent = loc + ' — Reserva: 50 % de los honorarios (' + fmtE(Math.round((+a.honorarios || 4000) * 1.21 / 2)) + ')'
   var propPill = document.querySelector('.prop-pill')
   if (propPill) propPill.innerHTML = '<span class="prop-pill-dot"></span>'+loc+' · '+fmtE(a.precio)
 
