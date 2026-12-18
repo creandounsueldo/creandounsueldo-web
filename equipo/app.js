@@ -651,6 +651,42 @@ function vistaSubir(opId) {
 // ------------------------------------------------------------------ MARKETING (dirección)
 const TIPO_MK = { video: '🎬 Vídeo', x: '𝕏 Post', blog: '📝 Blog', correo: '📧 Correo a info@', tarea: '📣 Propuesta', comentario: '💬 Comentario' };
 const PIDE_TEXTO = new Set(['re', 'xre', 'bre', 'cambiar']);
+// Panel de publicidad (David, 18/12): gasto de hoy y de la semana, por día y por campaña en Meta y X, y qué fuente trae más gente al canal
+const FUENTE = { meta: 'Anuncios Meta', x: 'X', instagram: 'Instagram', email: 'Email', web: 'Web', directo: 'Directo', whatsapp: 'WhatsApp', blog: 'Blog', dm: 'Mensajes directos', calculadora: 'Calculadora', seo: 'Google', youtube: 'YouTube', telegram: 'Telegram' };
+function htmlPubli(p) {
+  const eur = (n) => `${(Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  const d7 = p.dias.slice(0, 7);
+  const s = (f) => d7.reduce((t, d) => t + (Number(f(d)) || 0), 0);
+  const gMeta = s((d) => d.meta), gX = s((d) => d.x);
+  const pMeta = s((d) => d.personas.meta), pX = s((d) => d.personas.x), pTot = s((d) => d.personas.total);
+  const fuentes = {};
+  for (const d of d7) for (const [k, v] of Object.entries(d.personas || {})) if (k !== 'total') fuentes[k] = (fuentes[k] || 0) + Number(v || 0);
+  const ranking = Object.entries(fuentes).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const max = ranking[0]?.[1] || 1;
+  const coste = (g, n) => n ? eur(g / n) : '—';
+  const nombreDia = (f) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+  const campanas = (lista, red) => (lista || []).length ? lista.map((c) => `<div style="padding:8px 0;border-top:1px solid var(--linea, #e5e7eb)">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(c.nombre)}</b><span class="small ${c.estado === 'ACTIVE' ? '' : 'muted'}" style="white-space:nowrap">${c.estado === 'ACTIVE' ? '● activa' : esc(String(c.estado).toLowerCase())}</span></div>
+      <div class="small muted">${c.euros_dia ? `${eur(c.euros_dia)}/día · ` : ''}hoy ${eur(c.gasto_hoy)} · 7 días <b>${eur(c.gasto_7d)}</b></div>
+      <div class="small muted">${(c.impresiones || 0).toLocaleString('es-ES')} impresiones · ${c.clics || 0} clics${c.clics ? ` (${eur(c.gasto_7d / c.clics)}/clic)` : ''}${c.visitas ? ` · ${c.visitas} visitas` : ''}${c.leads ? ` · ${c.leads} altas` : ''}</div></div>`).join('')
+    : `<p class="small muted" style="margin:6px 0 0">Sin campañas con gasto en ${red} estos 7 días.</p>`;
+  return `<div class="card"><dl class="kv">
+      <dt>Hoy</dt><dd>${eur(p.hoy.meta + p.hoy.x)} · Meta ${eur(p.hoy.meta)} · X ${eur(p.hoy.x)}</dd>
+      <dt>7 días</dt><dd><b>${eur(gMeta + gX)}</b> · Meta ${eur(gMeta)} · X ${eur(gX)}</dd>
+      <dt>Coste por persona al canal</dt><dd>Meta ${coste(gMeta, pMeta)} (${pMeta}) · X ${coste(gX, pX)} (${pX})</dd></dl></div>
+    <div class="card"><b>Qué trae más gente al canal</b> <span class="small muted">· 7 días, ${pTot} personas</span>
+      ${ranking.map(([k, v]) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="small" style="width:118px;flex:none">${esc(FUENTE[k] || k)}</span>
+        <span style="flex:1;height:10px;background:var(--fondo2, #f1f2f4);border-radius:5px;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(3, Math.round(v / max * 100))}%;background:${k === 'meta' || k === 'x' ? 'var(--rojo, #e31e24)' : '#6b7280'}"></span></span>
+        <span class="small" style="width:34px;text-align:right">${v}</span></div>`).join('') || '<p class="small muted">Aún sin datos.</p>'}
+      <p class="small muted" style="margin:8px 0 0">En rojo, lo que viene de anuncios.</p></div>
+    <div class="card"><b>Día a día</b>
+      <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr class="muted"><td></td><td style="text-align:right">Meta</td><td style="text-align:right">X</td><td style="text-align:right">Personas</td></tr>
+      ${d7.map((d) => `<tr style="border-top:1px solid var(--linea, #e5e7eb)"><td style="padding:5px 0">${esc(nombreDia(d.fecha))}</td><td style="text-align:right">${eur(d.meta)}</td><td style="text-align:right">${eur(d.x)}</td>
+        <td style="text-align:right">${d.personas.total != null ? `<b>${d.personas.total}</b> <span class="muted">(${d.personas.meta || 0}·${d.personas.x || 0})</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}
+      </table><p class="small muted" style="margin:6px 0 0">Personas: total al canal (de Meta · de X). Las de hoy salen mañana.</p></div>
+    <div class="card"><b>Campañas de Meta</b>${p.meta.error ? `<p class="small" style="color:var(--rojo-o)">No he podido leer Meta: ${esc(p.meta.error)}</p>` : campanas(p.meta.campanas, 'Meta')}</div>
+    <div class="card"><b>Campañas de X</b>${p.x.error ? `<p class="small" style="color:var(--rojo-o)">No he podido leer X: ${esc(p.x.error)}</p>` : campanas(p.x.campanas, 'X')}</div>`;
+}
 async function vistaMarketing() {
   if (!S.mk) { marco(cargando, 'marketing'); S.mk = await api('marketing'); }
   const { items, dias } = S.mk;
@@ -660,6 +696,8 @@ async function vistaMarketing() {
     <div class="card"><dl class="kv"><dt>Al canal, 7 días</dt><dd>${semana} personas${dias[0] ? ` · ayer ${dias[0].total ?? '—'}` : ''}</dd>
       <dt>Por dónde</dt><dd>Meta ${sum('meta')} · X ${sum('x')} · Instagram ${sum('instagram')} · email ${sum('email')} · web ${sum('web')}</dd>
       <dt>Gasto Meta</dt><dd>${gasto.toLocaleString('es-ES', { maximumFractionDigits: 2 })} € en 7 días</dd></dl></div>
+    <h3>Publicidad</h3>
+    <div id="mk-publi"><div class="card"><p class="muted">Cargando gasto y campañas de Meta y X…</p></div></div>
     <h3>Necesita tu OK${items.length ? `<span class="n">${items.length}</span>` : ''}</h3>
     ${items.length ? items.map((it, i) => `<div class="card">
       <div class="small muted">${esc(TIPO_MK[it.tipo] || it.tipo)} · ${esc(cuando(it.fecha))}${it.publicar_at ? ' · sale ' + esc(cuando(it.publicar_at)) : ''}</div>
@@ -692,6 +730,12 @@ async function vistaMarketing() {
     } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; return; }
     S.mk = null; setTimeout(vistaMarketing, 800);
   });
+  const cajaPubli = document.getElementById('mk-publi');
+  if (cajaPubli) {
+    if (S.publi && Date.now() - S.publi.t < 5 * 60_000) cajaPubli.innerHTML = htmlPubli(S.publi.d);
+    else api('publicidad_panel').then((d) => { S.publi = { t: Date.now(), d }; const c = document.getElementById('mk-publi'); if (c) c.innerHTML = htmlPubli(d); })
+      .catch((e) => { const c = document.getElementById('mk-publi'); if (c) c.innerHTML = `<div class="card"><p class="small" style="color:var(--rojo-o)">No he podido leer la publicidad: ${esc(e.message)}</p></div>`; });
+  }
   const pintarChat = (lista) => {
     const c = document.getElementById('mk-chat');
     if (!c) return;
