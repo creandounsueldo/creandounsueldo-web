@@ -665,11 +665,20 @@ function htmlPubli(p) {
   const max = ranking[0]?.[1] || 1;
   const coste = (g, n) => n ? eur(g / n) : '—';
   const nombreDia = (f) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
-  const campanas = (lista, red) => (lista || []).length ? lista.map((c) => `<div style="padding:8px 0;border-top:1px solid var(--linea, #e5e7eb)">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(c.nombre)}</b><span class="small ${c.estado === 'ACTIVE' ? '' : 'muted'}" style="white-space:nowrap">${c.estado === 'ACTIVE' ? '● activa' : esc(String(c.estado).toLowerCase())}</span></div>
-      <div class="small muted">${c.euros_dia ? `${eur(c.euros_dia)}/día · ` : ''}hoy ${eur(c.gasto_hoy)} · 7 días <b>${eur(c.gasto_7d)}</b></div>
-      <div class="small muted">${(c.impresiones || 0).toLocaleString('es-ES')} impresiones · ${c.clics || 0} clics${c.clics ? ` (${eur(c.gasto_7d / c.clics)}/clic)` : ''}${c.visitas ? ` · ${c.visitas} visitas` : ''}${c.leads ? ` · ${c.leads} altas` : ''}</div></div>`).join('')
-    : `<p class="small muted" style="margin:6px 0 0">Sin campañas con gasto en ${red} estos 7 días.</p>`;
+  const fecha = (t) => t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) : null;
+  const ESTADO = { ACTIVE: '● activa', PAUSED: 'pausada', TERMINADA: 'terminada' };
+  const finTexto = (c) => c.fin ? (Date.parse(c.fin) < Date.now() ? `terminó el ${fecha(c.fin)}` : `hasta el ${fecha(c.fin)}`) : 'sin fecha de fin';
+  const campanas = (lista, red) => (lista || []).length ? lista.map((c) => `<details class="camp" style="padding:8px 0;border-top:1px solid var(--linea, #e5e7eb)">
+      <summary style="list-style:none;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(c.nombre)}</b><span class="small ${c.estado === 'ACTIVE' ? '' : 'muted'}" style="white-space:nowrap">${ESTADO[c.estado] || esc(String(c.estado).toLowerCase())}</span></div>
+      <div class="small muted">${c.euros_dia ? `${eur(c.euros_dia)}/día · ` : ''}hoy ${eur(c.gasto_hoy)} · 7 días <b>${eur(c.gasto_7d)}</b> · ${esc(finTexto(c))}</div>
+      <div class="small muted">${(c.impresiones || 0).toLocaleString('es-ES')} impresiones · ${c.clics || 0} clics${c.clics ? ` (${eur(c.gasto_7d / c.clics)}/clic)` : ''}${c.visitas ? ` · ${c.visitas} visitas` : ''}${c.leads ? ` · ${c.leads} altas` : ''}</div></summary>
+      <div class="small" style="margin-top:8px;padding:8px 10px;background:var(--fondo2, #f6f7f9);border-radius:10px">
+        <div>${c.inicio ? `Empezó el ${esc(fecha(c.inicio))} · ` : ''}${esc(finTexto(c))}</div>
+        ${(c.conjuntos || []).length ? `<div style="margin-top:6px"><b>${red === 'X' ? 'Líneas' : 'Conjuntos'}</b>${c.conjuntos.map((k) => `<div class="muted">· ${esc(k.nombre)} — ${k.euros_dia ? `${eur(k.euros_dia)}/día` : k.total ? `${eur(k.total)} en total` : 'sin presupuesto propio'}${k.fin ? `, ${Date.parse(k.fin) < Date.now() ? 'terminó' : 'hasta'} el ${esc(fecha(k.fin))}` : ''} (${esc(ESTADO[k.estado] || String(k.estado).toLowerCase())})</div>`).join('')}</div>` : ''}
+        ${(c.anuncios || []).length ? `<div style="margin-top:6px"><b>Anuncios</b> <span class="muted">(7 días)</span>${c.anuncios.map((n) => `<div class="muted">· ${esc(n.nombre)} — ${eur(n.gasto_7d)}, ${n.clics} clics${n.estado !== 'ACTIVE' ? ` (${esc(String(n.estado).toLowerCase().replace(/_/g, ' '))})` : ''}</div>`).join('')}</div>` : ''}
+        ${c.estado === 'TERMINADA' ? '' : `<div class="botones" style="margin-top:8px"><button class="btn mini ${c.estado === 'ACTIVE' ? 'linea' : 'verde'}" data-camp="${esc(c.red)}|${esc(c.id)}|${c.estado === 'ACTIVE' ? 'pausar' : 'activar'}">${c.estado === 'ACTIVE' ? 'Pausar campaña' : 'Reactivar campaña'}</button></div>`}
+      </div></details>`).join('')
+    : `<p class="small muted" style="margin:6px 0 0">Sin campañas activas ni con gasto en ${red} estos 7 días.</p>`;
   return `<div class="card"><dl class="kv">
       <dt>Hoy</dt><dd>${eur(p.hoy.meta + p.hoy.x)} · Meta ${eur(p.hoy.meta)} · X ${eur(p.hoy.x)}</dd>
       <dt>7 días</dt><dd><b>${eur(gMeta + gX)}</b> · Meta ${eur(gMeta)} · X ${eur(gX)}</dd>
@@ -686,6 +695,19 @@ function htmlPubli(p) {
       </table><p class="small muted" style="margin:6px 0 0">Personas: total al canal (de Meta · de X). Las de hoy salen mañana.</p></div>
     <div class="card"><b>Campañas de Meta</b>${p.meta.error ? `<p class="small" style="color:var(--rojo-o)">No he podido leer Meta: ${esc(p.meta.error)}</p>` : campanas(p.meta.campanas, 'Meta')}</div>
     <div class="card"><b>Campañas de X</b>${p.x.error ? `<p class="small" style="color:var(--rojo-o)">No he podido leer X: ${esc(p.x.error)}</p>` : campanas(p.x.campanas, 'X')}</div>`;
+}
+function enlazarPubli() {
+  document.querySelectorAll('[data-camp]').forEach((b) => b.onclick = async () => {
+    const [red, id, op] = b.dataset.camp.split('|');
+    const nombre = b.closest('details')?.querySelector('summary b')?.textContent || 'la campaña';
+    if (!confirm(op === 'pausar' ? `¿Pauso «${nombre}»? Deja de gastar ya.` : `¿Reactivo «${nombre}»? Vuelve a gastar con su presupuesto.`)) return;
+    b.disabled = true;
+    try {
+      await api('publicidad_campana', { red, id, op });
+      toast(op === 'pausar' ? 'Campaña pausada' : 'Campaña reactivada');
+      S.publi = null; vistaMarketing();
+    } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; }
+  });
 }
 async function vistaMarketing() {
   if (!S.mk) { marco(cargando, 'marketing'); S.mk = await api('marketing'); }
@@ -732,8 +754,8 @@ async function vistaMarketing() {
   });
   const cajaPubli = document.getElementById('mk-publi');
   if (cajaPubli) {
-    if (S.publi && Date.now() - S.publi.t < 5 * 60_000) cajaPubli.innerHTML = htmlPubli(S.publi.d);
-    else api('publicidad_panel').then((d) => { S.publi = { t: Date.now(), d }; const c = document.getElementById('mk-publi'); if (c) c.innerHTML = htmlPubli(d); })
+    if (S.publi && Date.now() - S.publi.t < 5 * 60_000) { cajaPubli.innerHTML = htmlPubli(S.publi.d); enlazarPubli(); }
+    else api('publicidad_panel').then((d) => { S.publi = { t: Date.now(), d }; const c = document.getElementById('mk-publi'); if (c) { c.innerHTML = htmlPubli(d); enlazarPubli(); } })
       .catch((e) => { const c = document.getElementById('mk-publi'); if (c) c.innerHTML = `<div class="card"><p class="small" style="color:var(--rojo-o)">No he podido leer la publicidad: ${esc(e.message)}</p></div>`; });
   }
   const pintarChat = (lista) => {
