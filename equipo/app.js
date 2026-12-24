@@ -282,7 +282,7 @@ async function vistaCaptacion() {
     const t = prompt('Teléfono del anunciante para Javier (9 cifras):');
     if (!t) return;
     // (24/12) antes era un confirm() donde «Cancelar» significaba «particular» y parecía que anulaba la llamada
-    const quien = await elegir('¿Quién anuncia el piso?', ['Particular', 'Inmobiliaria']);
+    const quien = await elegir('¿Quién anuncia el piso?', ['Particular', 'Inmobiliaria'], false, true);
     if (!quien) return;
     const agencia = quien === 'Inmobiliaria';
     const r = await hacer(() => api('javier', { op_id: Number(b.dataset.jav), telefono: t, agencia }));
@@ -973,17 +973,17 @@ function pedirClave(titulo = 'Pon tu contraseña') {
 }
 
 // ------------------------------------------------------------------ hoja para elegir
-function elegir(titulo, opciones, libre = false) {
+function elegir(titulo, opciones, libre = false, sinCancelar = false) {
   return new Promise((res) => {
     const h = document.createElement('div'); h.className = 'hoja';
     h.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h4>${esc(titulo)}</h4>
       ${opciones.map((o, i) => `<button class="btn linea full" style="margin-bottom:8px" data-i="${i}">${esc(o)}</button>`).join('')}
       ${libre ? `<input id="h-otro" placeholder="Otro motivo…" style="margin-top:4px"><button class="btn full" style="margin-top:8px" id="h-ok">Usar este motivo</button>` : ''}
-      <button class="btn linea full" style="margin-top:8px" id="h-no">Cancelar</button></div>`;
+      ${sinCancelar ? '' : '<button class="btn linea full" style="margin-top:8px" id="h-no">Cancelar</button>'}</div>`;
     const cerrar = (v) => { h.remove(); res(v); };
     h.addEventListener('click', (e) => { if (e.target === h) cerrar(null); });
     h.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => cerrar(opciones[Number(b.dataset.i)]));
-    h.querySelector('#h-no').onclick = () => cerrar(null);
+    h.querySelector('#h-no')?.addEventListener('click', () => cerrar(null));
     h.querySelector('#h-ok')?.addEventListener('click', () => { const v = h.querySelector('#h-otro').value.trim(); if (v) cerrar(v); });
     document.body.append(h);
     h.querySelector('button').focus();
