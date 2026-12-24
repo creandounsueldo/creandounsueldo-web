@@ -281,7 +281,10 @@ async function vistaCaptacion() {
   document.querySelectorAll('[data-jav]').forEach((b) => b.onclick = async () => {
     const t = prompt('Teléfono del anunciante para Javier (9 cifras):');
     if (!t) return;
-    const agencia = confirm('¿Es una inmobiliaria? (Aceptar = sí, Cancelar = particular)');
+    // (24/12) antes era un confirm() donde «Cancelar» significaba «particular» y parecía que anulaba la llamada
+    const quien = await elegir('¿Quién anuncia el piso?', ['Particular', 'Inmobiliaria']);
+    if (!quien) return;
+    const agencia = quien === 'Inmobiliaria';
     const r = await hacer(() => api('javier', { op_id: Number(b.dataset.jav), telefono: t, agencia }));
     toast(r.programada ? 'Fuera de horario: Javier llama en cuanto abra (lo verás en la tarjeta).' : 'Javier está llamando. El resultado sale en la tarjeta.');
     S.caps = null; setTimeout(vistaCaptacion, 1500);
