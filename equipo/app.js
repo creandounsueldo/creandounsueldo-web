@@ -150,7 +150,8 @@ function filaCliente(c) {
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="muted small">${esc(cuando(c.fecha))}</span></div>
     <div class="small muted">${c.piso ? `🏠 ${c.piso.id ? `<a href="#piso/${esc(c.piso.id)}">${esc(c.piso.etiqueta)}</a>` : esc(c.piso.etiqueta)} · ` : ''}${esc(c.origen || '')}${c.tipo === 'correo' ? ' · correo a info@' : ''}</div>
     ${c.mensaje ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(c.mensaje)}</p>` : ''}
-    ${c.completo ? `<details style="margin-top:6px"><summary class="small"><b>Ver el correo completo</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;max-height:60vh;overflow:auto">${esc(c.completo)}</div></details>` : ''}
+    ${c.completo ? `<details style="margin-top:6px"${c.tipo === 'correo' && c.estado === 'nuevo' ? ' open' : ''}><summary class="small"><b>${c.tipo === 'correo' ? 'Su correo' : 'Ver el correo completo'}</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;max-height:60vh;overflow:auto">${esc(c.completo)}</div></details>` : ''}
+    ${c.tipo === 'correo' && c.estado === 'nuevo' && c.respuesta ? `<div style="margin-top:8px"><div class="small"><b>Nuestra respuesta</b></div><p style="white-space:pre-wrap;font-size:14px;margin:6px 0 0;padding:10px;border-radius:10px;background:var(--gris-f, #f4f4f2)">${esc(c.respuesta)}</p></div>` : ''}
     ${c.falta ? `<p class="small" style="margin:8px 0 0;color:var(--rojo-o)">Falta: ${esc(c.falta)}</p>` : ''}
     ${c.estado && c.estado !== 'nuevo' && (c.atendido_por || c.primer_envio) ? `<p class="small" style="margin:8px 0 0;color:var(--verde-o, #1a7f3c)">✓ Atendido${c.atendido_por ? ` por ${esc(c.atendido_por)}` : ''}${c.primer_envio?.via ? ` · mensaje del piso por ${esc(c.primer_envio.via)}` : ''}</p>` : ''}
     ${c.nota ? `<p class="small muted" style="margin:6px 0 0">📝 ${esc(c.nota)}</p>` : ''}
@@ -158,14 +159,28 @@ function filaCliente(c) {
       <textarea rows="9" data-asunto="${esc(c.borrador.asunto)}">${esc(c.borrador.texto)}</textarea></details>` : ''}
     <div class="botones">
       ${t ? `<a class="btn verde mini" href="tel:${esc(t)}">Llamar</a><a class="btn linea mini" data-envia="wa" href="https://wa.me/${wa(t)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-      ${c.email ? `<a class="btn linea mini" data-envia="mail" data-email="${esc(c.email)}" href="mailto:${esc(c.email)}">Email</a>` : ''}
+      ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<button class="btn verde mini" data-correo="${esc(c.id)}:ok">${c.falta ? 'Enviar (falta un dato)' : 'Enviar'}</button><button class="btn linea mini" data-correo="${esc(c.id)}:cambiar">Cambiar la respuesta</button><button class="btn linea mini" data-correo="${esc(c.id)}:ya">Ya contestado</button>`
+        : c.email ? `<a class="btn linea mini" data-envia="mail" data-email="${esc(c.email)}" href="mailto:${esc(c.email)}">Email</a>` : ''}
       ${c.estado === 'nuevo' && c.tipo !== 'correo' ? `<button class="btn mini" data-atendido="${esc(c.tipo)}:${esc(c.id)}">Atendido</button>` : ''}
       ${c.mensaje_piso && c.piso ? `<button class="btn verde mini" data-pc-uno="${esc(c.piso.id)}|interesado:${esc(c.id)}">Enviar mensaje del piso (${esc(c.mensaje_piso.canal)}${c.mensaje_piso.audio ? ' + audio' : ''})</button>` : ''}
       <button class="btn linea mini" data-descartar="${esc(c.tipo)}:${esc(c.id)}">Descartar</button>
-      ${c.tipo === 'correo' && c.estado === 'nuevo' ? `<span class="small muted" style="align-self:center">La respuesta se aprueba en Telegram (Marketing)</span>` : ''}
     </div></div>`;
 }
 function enlazarClientes() {
+  // correos a info@: se aprueban aquí mismo (David, 31/12: «quiero ver su mail y nuestra propuesta para aprobar aquí»)
+  document.querySelectorAll('[data-correo]').forEach((b) => b.onclick = async () => {
+    const [id, op] = b.dataset.correo.split(':');
+    let texto;
+    if (op === 'cambiar') { texto = prompt('¿Qué cambio en la respuesta?'); if (!texto) return; }
+    if (op === 'ok' && !confirm('¿Envío esta respuesta desde info@?')) return;
+    b.disabled = true;
+    try {
+      const r = await api('mk_boton', { tipo: 'correo', id, op, texto });
+      toast(r.resultado ? String(r.resultado).slice(0, 140) : op === 'ok' ? 'Enviado (sale desde info@ en un minuto)' : 'Hecho');
+    } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; return; }
+    S.clientes = null; S.hoy = null; S.mk = null;
+    if (op === 'ya') b.closest('.card')?.remove(); else setTimeout(pintar, op === 'cambiar' ? 25000 : 1500);
+  });
   document.querySelectorAll('[data-pc-uno]').forEach((b) => b.onclick = async () => {
     const [piso, clave] = b.dataset.pcUno.split('|');
     if (!confirm('¿Le envío el mensaje del piso?')) return;
